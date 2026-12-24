@@ -232,6 +232,11 @@ async function initializeDatabase() {
   `);
 
   await pool.query(`
+    ALTER TABLE orders
+    ADD COLUMN IF NOT EXISTS claimed_at TIMESTAMPTZ
+  `);
+
+  await pool.query(`
     CREATE TABLE IF NOT EXISTS telegram_links (
       token TEXT PRIMARY KEY,
       chat_id TEXT,
@@ -486,6 +491,56 @@ const server = http.createServer(async (req, res) => {
         order,
         telegramLinked: Boolean(telegramChatId)
       });
+    }
+
+    // Клиент нажал «Я оплатил»
+    if (
+      req.method === "POST" &&
+      pathname.startsWith("/api/orders/") &&
+      pathname.endsWith("/claim")
+    ) {
+      const id = pathname.slice("/api/orders/".length, -"/claim".length);
+
+      // Отметка ставится один раз, чтобы не было повторных уведомлений
+      const claimed = await pool.query(
+        `UPDATE orders SET claimed_at = NOW()
+         WHERE order_id = $1 AND status = 'demo_pending'
+           AND claimed_at IS NULL
+         RETURNING *`,
+        [id]
+      );
+
+      const order = claimed.rows[0];
+
+      if (!order) {
+        return sendJson(res, 409, {
+          success: false,
+          error: "Уведомление уже отправлено или заказ не найден"
+        });
+      }
+
+      try {
+        if (!TELEGRAM_CHAT_ID) throw new Error("TELEGRAM_CHAT_ID is missing");
+
+        await sendTelegramMessage(TELEGRAM_CHAT_ID, orderMessage(
+          order,
+          "💸 Клиент нажал «Я оплатил»",
+          "Проверь поступление в банке"
+        ));
+      } catch (error) {
+        console.error("Claim notification:", error.message);
+        await pool.query(
+          "UPDATE orders SET claimed_at = NULL WHERE order_id = $1",
+          [id]
+        );
+
+        return sendJson(res, 502, {
+          success: false,
+          error: "Не удалось отправить уведомление. Напишите в поддержку."
+        });
+      }
+
+      return sendJson(res, 200, { success: true });
     }
 
     // Создание платежа ЮKassa
