@@ -1,0 +1,94 @@
+
+(() => {
+  const reducedMotion = window.matchMedia(
+    "(prefers-reduced-motion: reduce)"
+  ).matches;
+
+  // Загрузочный экран
+  function createLoader() {
+    if (reducedMotion || document.getElementById("vuc-loader")) return;
+
+    const loader = document.createElement("div");
+    loader.id = "vuc-loader";
+
+    loader.innerHTML = `
+      <div class="vuc-loader-logo">VECHNYYUC</div>
+      <div class="vuc-loader-line"></div>
+    `;
+
+    document.body.prepend(loader);
+
+    const hide = () => {
+      loader.classList.add("hidden");
+      setTimeout(() => loader.remove(), 500);
+    };
+
+    if (document.readyState === "complete") {
+      hide();
+    } else {
+      window.addEventListener("load", hide, { once: true });
+    }
+
+    // Не оставляем заставку на экране надолго
+    setTimeout(hide, 2500);
+  }
+
+  // Появление элементов при прокрутке
+  function initReveal() {
+    if (reducedMotion) return;
+
+    const selectors = [
+      ".card",
+      ".package-card",
+      ".product-card",
+      ".package",
+      ".order-card"
+    ];
+
+    const elements = document.querySelectorAll(selectors.join(","));
+
+    if (!("IntersectionObserver" in window)) {
+      elements.forEach(el => el.classList.add("visible"));
+      return;
+    }
+
+    const observer = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add("visible");
+          observer.unobserve(entry.target);
+        }
+      });
+    }, {
+      threshold: 0.08
+    });
+
+    elements.forEach(el => {
+      el.classList.add("reveal");
+      observer.observe(el);
+    });
+  }
+
+  function start() {
+    createLoader();
+    initReveal();
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", start, { once: true });
+  } else {
+    start();
+  }
+
+  // Обновление анимаций для динамически созданных карточек
+  const observer = new MutationObserver(() => {
+    initReveal();
+  });
+
+  window.addEventListener("load", () => {
+    observer.observe(document.body, {
+      childList: true,
+      subtree: true
+    });
+  }, { once: true });
+})();
