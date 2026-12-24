@@ -6,7 +6,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>VechnyyUC — UC и личный кабинет</title>
   <meta name="description" content="VechnyyUC — каталог UC и личный кабинет PUBG MOBILE.">
-  <meta name="robots" content="index,follow">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -83,21 +82,27 @@
 
         <div class="account-field">
           <label for="accountPlayerId">PUBG MOBILE PLAYER ID</label>
-          <input id="accountPlayerId" type="text" inputmode="numeric"
-            maxlength="20" placeholder="Введи игровой ID">
+          <input id="accountPlayerId" type="text"
+            inputmode="numeric" maxlength="20"
+            placeholder="Введи игровой ID">
 
-          <button class="red account-save" id="checkPlayerId" type="button">
+          <button class="red account-save"
+            id="checkPlayerId" type="button">
             Проверить игровой ID
           </button>
 
-          <p id="playerIdStatus" class="account-message" aria-live="polite"></p>
+          <p id="playerIdStatus"
+            class="account-message" role="status"
+            aria-live="polite"></p>
         </div>
 
-        <button class="red account-save" id="saveAccount" type="button">
+        <button class="red account-save"
+          id="saveAccount" type="button">
           Сохранить профиль
         </button>
 
-        <p id="accountMessage" class="account-message" aria-live="polite"></p>
+        <p id="accountMessage"
+          class="account-message" aria-live="polite"></p>
 
         <div class="account-stats">
           <div>
@@ -118,8 +123,8 @@
           <p class="muted">Пока заказов нет.</p>
         </div>
         <p class="history-note">
-          Здесь отображаются только тестовые заявки. Реальные покупки
-          и начисления UC не выполняются.
+          Здесь отображаются только тестовые заявки.
+          Реальные покупки и начисления UC не выполняются.
         </p>
       </div>
     </div>
@@ -129,21 +134,21 @@
     <div class="info">
       <h2>О проекте</h2>
       <p>
-        VechnyyUC пока находится в разработке. Каталог и личный кабинет
-        работают в демонстрационном режиме. Оплата, приём реальных заказов
-        и автоматическая выдача UC не подключены.
+        VechnyyUC пока находится в разработке.
+        Каталог и личный кабинет работают в демонстрационном режиме.
+        Оплата и автоматическая выдача UC не подключены.
       </p>
       <p>
-        Проверка Player ID сейчас проверяет только формат введённых цифр.
-        Существование аккаунта и игровой ник не подтверждаются.
+        Проверка ID подтверждает только правильность формата,
+        а не существование игрового аккаунта.
       </p>
       <p>
-        Не отправляй сюда пароли от игровых аккаунтов, платёжные данные
-        или другую конфиденциальную информацию.
+        Не отправляй пароли от игровых аккаунтов
+        или платёжные данные.
       </p>
       <p>
-        VechnyyUC — независимый проект и не является официальным сайтом
-        PUBG MOBILE или KRAFTON.
+        VechnyyUC — независимый проект и не является
+        официальным сайтом PUBG MOBILE или KRAFTON.
       </p>
       <a class="red link" href="https://t.me/TERRORiST_MILF"
         target="_blank" rel="noopener noreferrer">Поддержка</a>
@@ -152,6 +157,7 @@
 </main>
 
 <footer>© 2026 VechnyyUC · DEMO PROJECT</footer>
-<script src="app.js"></script>
+
+<script src="app.js?v=3"></script>
 </body>
 </html>
