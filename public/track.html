@@ -47,10 +47,10 @@ input.value = new URLSearchParams(location.search).get("id") || "";
 
 const statusLabels = {
   demo_pending: "Ожидает оплаты",
-  demo_paid: "Оплата подтверждена",
+  demo_paid: "Тестовая оплата подтверждена",
   paid: "Оплачен, ожидает пополнения",
   completed: "Выполнен",
-  demo_completed: "Выполнен"
+  demo_completed: "Тестовая заявка завершена"
 };
 
 let refreshTimer = null;
@@ -81,13 +81,13 @@ function showOrder(order, demo) {
     const note = document.createElement("p");
     note.className = "notice";
     note.textContent =
-      "";
+      "Это тестовая заявка. Реальная оплата и начисление UC не выполняются.";
     result.append(note);
   } else if (order.status === "demo_pending") {
     const link = document.createElement("a");
     link.href = "/payment.html?order=" + encodeURIComponent(order.order_id);
     link.textContent =
-      "Реквизиты для оплаты (если уже оплатили, ждите проверки)";
+      "Перейти к оплате (если уже оплатили, подождите обновления статуса)";
     result.append(link);
   }
 }
