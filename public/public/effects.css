@@ -1,0 +1,75 @@
+
+/* VechnyyUC — visual effects */
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  animation: pageAppear 0.6s ease both;
+}
+
+@keyframes pageAppear {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Красное свечение */
+.logo span,
+.hero h1 span {
+  text-shadow: 0 0 12px rgba(255, 35, 55, 0.65);
+}
+
+/* Кнопки */
+.button {
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease,
+    filter 0.2s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.button:active {
+  transform: scale(0.96);
+  filter: brightness(1.2);
+}
+
+@media (hover: hover) {
+  .button:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 25px rgba(255, 35, 55, 0.25);
+  }
+}
+
+/* Карточки */
+.panel,
+.product-card,
+.product {
+  transition:
+    transform 0.25s ease,
+    box-shadow 0.25s ease;
+}
+
+@media (hover: hover) {
+  .panel:hover,
+  .product-card:hover,
+  .product:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 10px 30px rgba(255, 35, 55, 0.12);
+  }
+}
+
+/* Уважение системной настройки уменьшения анимации */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
