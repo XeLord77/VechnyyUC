@@ -685,15 +685,16 @@ const server = http.createServer(async (req, res) => {
         .slice("/api/admin/orders/".length, -"/complete".length)
         .trim();
 
-      const allowed = LIVE ? ["paid"] : ["demo_pending", "demo_paid"];
+      const allowed = LIVE ? ["paid"] : ["demo_pending", "demo_paid", "paid"];
 
       const result = await pool.query(
         `UPDATE orders
          SET status = $2
          WHERE order_id = $1 AND status = ANY($3)
+           AND (status = 'paid' OR $4 OR claimed_at IS NOT NULL)
          RETURNING order_id, player_id, uc, price, status,
                    telegram_chat_id, created_at`,
-        [id, !DEMO ? "completed" : "demo_completed", allowed]
+        [id, !DEMO ? "completed" : "demo_completed", allowed, DEMO]
       );
 
       if (!result.rows.length) {
@@ -742,7 +743,7 @@ const server = http.createServer(async (req, res) => {
       if (!requireAdmin(req, res)) return;
 
       const result = await pool.query(
-        `SELECT order_id, player_id, uc, price, status, created_at
+        `SELECT order_id, player_id, uc, price, status, created_at, claimed_at
          FROM orders
          ORDER BY created_at DESC
          LIMIT 500`
