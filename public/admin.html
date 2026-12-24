@@ -106,8 +106,8 @@ async function checkTelegram() {
         </b>
       </p>
       <p>Ожидающие обновления: ${data.pendingUpdates}</p>
-      <p>Адрес: ${data.webhookUrl || "Не установлен"}</p>
-      <p>Последняя ошибка: ${data.lastError || "Нет"}</p>
+      <p>Адрес: ${escapeHTML(data.webhookUrl || "Не установлен")}</p>
+      <p>Последняя ошибка: ${escapeHTML(data.lastError || "Нет")}</p>
     `;
 
   } catch (error) {
@@ -149,11 +149,22 @@ function escapeHTML(value) {
   })[char]);
 }
 
+const statusLabels = {
+  demo_pending: "Ожидает оплаты",
+  demo_paid: "Тестовая оплата",
+  paid: "Оплачен, нужно пополнить",
+  completed: "Выполнен",
+  demo_completed: "Тестовый, завершён"
+};
+
+let demoMode = false;
+
 async function loadOrders() {
   ordersElement.textContent = "Загружаем заявки...";
 
   try {
     const data = await api("/api/admin/orders");
+    demoMode = data.demo;
 
     if (!data.orders || !data.orders.length) {
       ordersElement.textContent = "Заявок пока нет.";
@@ -165,11 +176,11 @@ async function loadOrders() {
         <b>Заказ: ${escapeHTML(order.order_id)}</b>
         <p>Player ID: ${escapeHTML(order.player_id)}</p>
         <p>${order.uc} UC — ${order.price} ₽</p>
-        <p>Статус: ${escapeHTML(order.status)}</p>
+        <p>Статус: ${escapeHTML(statusLabels[order.status] || order.status)}</p>
         ${
-          ["demo_pending", "demo_paid"].includes(order.status)
+          (demoMode ? ["demo_pending", "demo_paid"] : ["paid"]).includes(order.status)
           ? `<button data-order="${escapeHTML(order.order_id)}">
-              Завершить тестовую заявку
+              ${demoMode ? "Завершить тестовую заявку" : "UC отправлены, завершить"}
              </button>`
           : ""
         }
@@ -187,7 +198,9 @@ ordersElement.addEventListener("click", async event => {
 
   const id = button.dataset.order;
 
-  if (!confirm("Завершить эту тестовую заявку?")) return;
+  if (!confirm(demoMode
+    ? "Завершить эту тестовую заявку?"
+    : "UC уже зачислены на этот Player ID? Завершить заказ?")) return;
 
   button.disabled = true;
 
@@ -196,7 +209,7 @@ ordersElement.addEventListener("click", async event => {
       method: "POST"
     });
 
-    alert("Тестовая заявка завершена.");
+    alert("Заявка завершена.");
     await loadOrders();
 
   } catch (error) {
