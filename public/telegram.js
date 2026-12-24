@@ -5,12 +5,15 @@
   const TOKEN_KEY = "vechnyyuc_telegram_link";
   const PANEL_ID = "vechnyyuc-telegram-panel";
 
-  function findTopPosition() {
-    return (
-      document.querySelector("header") ||
-      document.querySelector(".header") ||
-      document.querySelector("nav") ||
-      document.body
+  function findAccountHeading() {
+    const account = document.getElementById("account") || document;
+
+    const headings = [
+      ...account.querySelectorAll("h1, h2, h3, h4, .section-title, .section-heading")
+    ];
+
+    return headings.find(element =>
+      element.textContent.trim().includes("Личный кабинет")
     );
   }
 
@@ -21,17 +24,17 @@
     panel.id = PANEL_ID;
 
     panel.style.cssText = `
-      width: min(100% - 32px, 1100px);
-      margin: 18px auto;
-      padding: 20px;
+      width: 100%;
       box-sizing: border-box;
-      border-radius: 18px;
+      margin: 14px 0 20px;
+      padding: 18px;
+      border-radius: 16px;
       border: 1px solid rgba(75,160,255,.55);
       background: linear-gradient(120deg,#142c4d,#172033);
       color: #fff;
-      box-shadow: 0 8px 30px rgba(0,0,0,.2);
+      box-shadow: 0 8px 25px rgba(0,0,0,.2);
       position: relative;
-      z-index: 5;
+      z-index: 2;
     `;
 
     panel.innerHTML = `
@@ -45,18 +48,18 @@
         </div>
 
         <div style="flex:1">
-          <div style="font-size:19px;font-weight:800">
+          <div style="font-size:18px;font-weight:800">
             Telegram-уведомления
           </div>
           <div style="font-size:13px;color:#c6d9f1;margin-top:4px">
-            Будь в курсе создания и завершения своих тестовых заказов.
+            Подключи Telegram, чтобы получать уведомления о заказах.
           </div>
         </div>
       </div>
 
       <button id="vechnyyuc-connect-telegram" style="
         width:100%;
-        margin-top:16px;
+        margin-top:15px;
         padding:14px;
         border:0;
         border-radius:11px;
@@ -73,12 +76,13 @@
       </div>
     `;
 
-    const header = findTopPosition();
+    const heading = findAccountHeading();
 
-    if (header === document.body) {
-      document.body.prepend(panel);
+    if (heading) {
+      heading.insertAdjacentElement("afterend", panel);
     } else {
-      header.insertAdjacentElement("afterend", panel);
+      const account = document.getElementById("account");
+      (account || document.body).prepend(panel);
     }
 
     document
@@ -114,13 +118,12 @@
       const data = await response.json();
 
       if (data.success && data.linked) {
-        localStorage.removeItem(TOKEN_KEY);
+        // Токен сохраняем: он нужен для привязки новых заказов.
         document.getElementById(PANEL_ID)?.remove();
         return;
       }
 
       createPanel();
-
     } catch (error) {
       console.error("Telegram connection check:", error);
       createPanel();
@@ -148,19 +151,15 @@
       }
 
       localStorage.setItem(TOKEN_KEY, data.token);
-
-      showMessage("Открываем Telegram. Нажми Start.");
-
       window.location.href = data.link;
 
     } catch (error) {
       showMessage(error.message, "#ff9999");
-
       if (button) button.disabled = false;
     }
   }
 
-  // Добавляем токен привязки к созданию заказа.
+  // Передаём токен привязки серверу при создании заказа.
   const originalFetch = window.fetch.bind(window);
 
   window.fetch = function(input, init = {}) {
@@ -173,15 +172,12 @@
 
     if (url === "/api/orders" && method === "POST") {
       try {
-        const bodySource = init.body;
-
-        if (typeof bodySource === "string") {
-          const body = JSON.parse(bodySource);
+        if (typeof init.body === "string") {
+          const body = JSON.parse(init.body);
           const token = localStorage.getItem(TOKEN_KEY);
 
           if (token) {
             body.telegramLinkToken = token;
-
             init = {
               ...init,
               body: JSON.stringify(body)
@@ -189,7 +185,7 @@
           }
         }
       } catch (error) {
-        console.error("Order Telegram link:", error);
+        console.error("Telegram order link:", error);
       }
     }
 
