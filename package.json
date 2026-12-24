@@ -1,11 +1,12 @@
 {
-  "name": "vechnyyuc-public-demo",
+  "name": "vechnyyuc",
   "version": "1.0.0",
-  "private": true,
+  "description": "VechnyyUC demo project",
+  "main": "server.js",
   "scripts": {
     "start": "node server.js"
   },
-  "engines": {
-    "node": ">=18"
+  "dependencies": {
+    "pg": "^8.13.1"
   }
 }
