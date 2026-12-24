@@ -7,39 +7,66 @@
   <meta name="theme-color" content="#090909">
   <meta name="color-scheme" content="dark">
   <meta name="description" content="VechnyyUC — демонстрационный каталог игровых пакетов.">
+
   <title>VechnyyUC — UC каталог</title>
-  <link rel="stylesheet" href="/style.css?v=5">
+
+  <link rel="stylesheet" href="/style.css?v=6">
+  <link rel="stylesheet" href="/effects.css?v=1">
 </head>
+
 <body>
+
+<div id="vuc-loader">
+  <div class="vuc-loader-logo">VECHNYYUC</div>
+  <div class="vuc-loader-line"></div>
+  <p class="vuc-loader-text">Загрузка проекта...</p>
+</div>
+
 <header class="topbar">
   <a class="logo" href="/">VECHNYY<span>UC</span></a>
+
   <nav>
     <a href="#catalog">Каталог</a>
     <a href="#account">Профиль</a>
     <a href="/track.html">Отслеживание</a>
+    <a href="/support.html">Поддержка</a>
   </nav>
 </header>
 
 <main>
+
   <section class="hero wrap">
     <div class="hero-content">
       <p class="eyebrow">PUBG MOBILE · DEMO PROJECT</p>
-      <h1>ТВОИ UC.<br><span>ТВОЙ СТИЛЬ.</span></h1>
-      <p>Демонстрационный каталог игровых пакетов VechnyyUC.</p>
+
+      <h1>
+        ТВОИ UC.<br>
+        <span>ТВОЙ СТИЛЬ.</span>
+      </h1>
+
+      <p>
+        Демонстрационный каталог игровых пакетов VechnyyUC.
+      </p>
+
       <div class="hero-buttons">
         <a class="button" href="#catalog">Открыть каталог</a>
-        <a class="button secondary" href="/track.html">Отследить заявку</a>
+        <a class="button secondary" href="/track.html">
+          Отследить заявку
+        </a>
       </div>
     </div>
+
     <div class="hero-art">UC<span>+</span></div>
   </section>
 
   <section class="wrap section" id="catalog">
     <p class="eyebrow">ВЫБЕРИ ПАКЕТ</p>
     <h2>Каталог UC</h2>
+
     <div id="products" class="products">
       <p>Загрузка каталога...</p>
     </div>
+
     <p class="notice">
       Демонстрационные цены. Оплата и выдача UC не выполняются.
     </p>
@@ -51,12 +78,22 @@
 
     <div class="panel">
       <label for="playerName">Имя игрока</label>
-      <input id="playerName" maxlength="30"
-        autocomplete="nickname" placeholder="Имя игрока">
+
+      <input
+        id="playerName"
+        maxlength="30"
+        autocomplete="nickname"
+        placeholder="Имя игрока"
+      >
 
       <label for="playerId">PUBG MOBILE Player ID</label>
-      <input id="playerId" inputmode="numeric"
-        maxlength="20" placeholder="От 5 до 20 цифр">
+
+      <input
+        id="playerId"
+        inputmode="numeric"
+        maxlength="20"
+        placeholder="От 5 до 20 цифр"
+      >
 
       <button class="button" id="saveProfile" type="button">
         Сохранить профиль
@@ -65,6 +102,7 @@
       <p id="profileMessage" class="message" aria-live="polite"></p>
 
       <h3>Мои тестовые заявки</h3>
+
       <div id="myOrders">Пока заявок нет.</div>
     </div>
   </section>
@@ -72,31 +110,51 @@
   <section class="wrap section">
     <div class="panel">
       <h2>Отслеживание заявки</h2>
-      <p>Проверь статус своей тестовой заявки по её номеру.</p>
-      <a class="button" href="/track.html">Открыть отслеживание</a>
+
+      <p>
+        Проверь статус своей тестовой заявки по её номеру.
+      </p>
+
+      <a class="button" href="/track.html">
+        Открыть отслеживание
+      </a>
     </div>
   </section>
 
   <section class="wrap section">
     <div class="panel">
       <h2>О проекте</h2>
+
       <p>
         VechnyyUC — независимый демонстрационный проект.
         Он не связан с PUBG MOBILE или KRAFTON.
       </p>
+
       <p>
         Проверка Player ID подтверждает только правильность формата,
         а не существование игрового аккаунта.
       </p>
-      <p>Не вводи пароли от игровых аккаунтов и платёжные данные.</p>
+
+      <p>
+        Не вводи пароли от игровых аккаунтов и платёжные данные.
+      </p>
+
       <a href="https://t.me/TERRORiST_MILF"
-        target="_blank" rel="noopener noreferrer">Поддержка</a>
+         target="_blank"
+         rel="noopener noreferrer">
+        Поддержка
+      </a>
     </div>
   </section>
+
 </main>
 
-<footer>© 2026 VechnyyUC · DEMO PROJECT</footer>
+<footer>
+  © 2026 VechnyyUC · DEMO PROJECT
+</footer>
 
 <script src="/app.js?v=5" defer></script>
+<script src="/effects.js?v=1" defer></script>
+
 </body>
 </html>
