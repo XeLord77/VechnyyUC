@@ -176,11 +176,16 @@ async function loadOrders() {
         <b>Заказ: ${escapeHTML(order.order_id)}</b>
         <p>Player ID: ${escapeHTML(order.player_id)}</p>
         <p>${order.uc} UC — ${order.price} ₽</p>
-        <p>Статус: ${escapeHTML(statusLabels[order.status] || order.status)}</p>
+        <p>Статус: ${escapeHTML(order.claimed_at && order.status === "demo_pending"
+          ? "Клиент нажал «Я оплатил» — проверь банк"
+          : statusLabels[order.status] || order.status)}</p>
         ${
-          (demoMode ? ["demo_pending", "demo_paid"] : ["paid"]).includes(order.status)
+          (demoMode
+            ? ["demo_pending", "demo_paid"].includes(order.status)
+            : order.status === "paid" ||
+              (order.status === "demo_pending" && order.claimed_at))
           ? `<button data-order="${escapeHTML(order.order_id)}">
-              ${demoMode ? "Завершить тестовую заявку" : "UC отправлены, завершить"}
+              ${demoMode ? "Завершить тестовую заявку" : "Деньги пришли, UC отправлены"}
              </button>`
           : ""
         }
@@ -200,7 +205,7 @@ ordersElement.addEventListener("click", async event => {
 
   if (!confirm(demoMode
     ? "Завершить эту тестовую заявку?"
-    : "UC уже зачислены на этот Player ID? Завершить заказ?")) return;
+    : "Деньги поступили и UC зачислены на этот Player ID? Завершить заказ?")) return;
 
   button.disabled = true;
 
