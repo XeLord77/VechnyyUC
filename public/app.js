@@ -1,266 +1,156 @@
+const productsElement = document.getElementById("products");
+const profileMessage = document.getElementById("profileMessage");
+const myOrdersElement = document.getElementById("myOrders");
 
-document.addEventListener("DOMContentLoaded", function () {
-  const productsList = [
-    { uc: 60, price: 80 },
-    { uc: 120, price: 160 },
-    { uc: 325, price: 430 },
-    { uc: 385, price: 502 },
-    { uc: 660, price: 835 },
-    { uc: 720, price: 915 },
-    { uc: 985, price: 1256 },
-    { uc: 1320, price: 1671 },
-    { uc: 1800, price: 2087 },
-    { uc: 3850, price: 4174 },
-    { uc: 9900, price: 10502 },
-    { uc: 11950, price: 12591 },
-    { uc: 16200, price: 16834 },
-    { uc: 24300, price: 25254 },
-    { uc: 32400, price: 33672 },
-    { uc: 40500, price: 42991 },
-    { uc: 81000, price: 84160 }
-  ];
+const packages = [
+  [60, 80],
+  [120, 160],
+  [325, 430],
+  [385, 502],
+  [660, 835],
+  [720, 915],
+  [985, 1256],
+  [1320, 1671],
+  [1800, 2087],
+  [3850, 4174],
+  [9900, 10502],
+  [11950, 12591],
+  [16200, 16834],
+  [24300, 25254],
+  [32400, 33672],
+  [40500, 42991],
+  [81000, 84160]
+];
 
-  const $ = id => document.getElementById(id);
+function getSavedOrders() {
+  try {
+    return JSON.parse(localStorage.getItem("vechnyyuc_orders") || "[]");
+  } catch {
+    return [];
+  }
+}
 
-  const products = $("products");
-  const playerNameInput = $("playerName");
-  const playerIdInput = $("accountPlayerId");
-  const checkButton = $("checkPlayerId");
-  const playerIdStatus = $("playerIdStatus");
-  const saveButton = $("saveAccount");
-  const accountMessage = $("accountMessage");
-  const profileHeading = $("profileHeading");
+function saveOrder(order) {
+  const orders = getSavedOrders();
+  orders.unshift(order);
+  localStorage.setItem("vechnyyuc_orders", JSON.stringify(orders));
+}
 
-  if (
-    !products || !playerNameInput || !playerIdInput ||
-    !checkButton || !playerIdStatus || !saveButton ||
-    !accountMessage || !profileHeading
-  ) {
-    console.error("VechnyyUC: не найдены элементы страницы.");
+function renderOrders() {
+  const orders = getSavedOrders();
+
+  if (!orders.length) {
+    myOrdersElement.textContent = "Пока заявок нет.";
     return;
   }
 
-  function readOrders() {
-    try {
-      const orders = JSON.parse(
-        localStorage.getItem("vechnyyuc_demo_orders") || "[]"
-      );
-      return Array.isArray(orders) ? orders : [];
-    } catch {
-      return [];
-    }
-  }
+  myOrdersElement.replaceChildren();
 
-  function saveOrders(orders) {
-    localStorage.setItem(
-      "vechnyyuc_demo_orders",
-      JSON.stringify(orders.slice(-30))
-    );
-  }
+  orders.forEach(order => {
+    const row = document.createElement("div");
+    row.className = "order-row";
 
-  function isValidPlayerId(id) {
-    return /^\d{5,20}$/.test(id);
-  }
+    const title = document.createElement("strong");
+    title.textContent = `${order.uc} UC — тестовая заявка`;
 
-  // КАТАЛОГ
-  products.innerHTML = productsList.map((product, index) => `
-    <article class="product">
-      <div class="tag">PUBG MOBILE</div>
-      <div class="uc">${product.uc.toLocaleString("ru-RU")} UC</div>
-      <p>Демонстрационный пакет UC</p>
-      <div class="price">${product.price.toLocaleString("ru-RU")} ₽</div>
-      <button class="buy-button" type="button" data-index="${index}">
-        Создать тестовый заказ
-      </button>
-    </article>
-  `).join("");
+    const id = document.createElement("p");
+    id.textContent = `Номер: ${order.order_id}`;
 
-  // ПРОФИЛЬ
-  function updateProfileHeading() {
-    profileHeading.textContent =
-      playerNameInput.value.trim() || "Мой профиль";
-  }
+    const link = document.createElement("a");
+    link.href = `/track.html?id=${encodeURIComponent(order.order_id)}`;
+    link.textContent = "Отследить заявку";
 
-  function loadAccount() {
-    playerNameInput.value =
-      localStorage.getItem("vechnyyuc_name") || "";
-
-    playerIdInput.value =
-      localStorage.getItem("vechnyyuc_player_id") || "";
-
-    updateProfileHeading();
-    renderAccountHistory();
-  }
-
-  // ПРОВЕРКА ФОРМАТА PLAYER ID
-  checkButton.addEventListener("click", function (event) {
-    event.preventDefault();
-
-    const playerId = playerIdInput.value.trim();
-
-    if (!playerId) {
-      playerIdStatus.textContent = "❌ Сначала введи игровой ID.";
-      return;
-    }
-
-    if (!isValidPlayerId(playerId)) {
-      playerIdStatus.textContent =
-        "❌ ID должен содержать от 5 до 20 цифр.";
-      return;
-    }
-
-    playerIdStatus.textContent =
-      "✅ Формат ID корректный. Аккаунт пока не проверен.";
+    row.append(title, id, link);
+    myOrdersElement.append(row);
   });
+}
 
-  playerIdInput.addEventListener("input", function () {
-    playerIdStatus.textContent = "";
-  });
+function renderPackages() {
+  productsElement.replaceChildren();
 
-  // СОХРАНЕНИЕ ПРОФИЛЯ
-  saveButton.addEventListener("click", function (event) {
-    event.preventDefault();
+  packages.forEach(([uc, price]) => {
+    const card = document.createElement("article");
+    card.className = "product";
 
-    const name = playerNameInput.value.trim();
-    const playerId = playerIdInput.value.trim();
+    const title = document.createElement("h3");
+    title.textContent = `${uc.toLocaleString("ru-RU")} UC`;
 
-    if (!name) {
-      accountMessage.textContent = "Введи имя игрока.";
-      return;
-    }
+    const priceText = document.createElement("p");
+    priceText.className = "price";
+    priceText.textContent = `${price.toLocaleString("ru-RU")} ₽`;
 
-    if (!isValidPlayerId(playerId)) {
-      accountMessage.textContent =
-        "Player ID должен содержать от 5 до 20 цифр.";
-      return;
-    }
+    const note = document.createElement("p");
+    note.textContent = "Демонстрационный пакет";
 
-    localStorage.setItem("vechnyyuc_name", name);
-    localStorage.setItem("vechnyyuc_player_id", playerId);
+    const button = document.createElement("button");
+    button.className = "button";
+    button.textContent = "Создать тестовую заявку";
 
-    updateProfileHeading();
-    accountMessage.textContent = "Профиль сохранён в этом браузере.";
-  });
+    button.addEventListener("click", async () => {
+      const playerId = document.getElementById("playerId").value.trim();
 
-  // ИСТОРИЯ ЗАКАЗОВ
-  function renderAccountHistory() {
-    const history = $("accountHistory");
-    const orders = readOrders();
-
-    $("accountOrders").textContent = orders.length;
-    history.replaceChildren();
-
-    if (orders.length === 0) {
-      const empty = document.createElement("p");
-      empty.className = "muted";
-      empty.textContent = "Пока тестовых заказов нет.";
-      history.appendChild(empty);
-      return;
-    }
-
-    orders.slice().reverse().forEach(order => {
-      const item = document.createElement("div");
-      item.className = "account-history-item";
-
-      const title = document.createElement("strong");
-      title.textContent =
-        Number(order.uc).toLocaleString("ru-RU") + " UC";
-
-      const status = document.createElement("p");
-      status.textContent = "Статус: " + (order.status || "demo_pending");
-
-      const number = document.createElement("p");
-      number.textContent = "Номер заказа: " + (order.orderId || "—");
-
-      const date = document.createElement("p");
-      date.textContent = "Дата: " + (order.date || "—");
-
-      item.append(title, status, number, date);
-      history.appendChild(item);
-    });
-  }
-
-  // СОЗДАНИЕ ЗАКАЗА НА СЕРВЕРЕ
-  products.addEventListener("click", async function (event) {
-    const button = event.target.closest(".buy-button");
-    if (!button) return;
-
-    const product = productsList[Number(button.dataset.index)];
-    if (!product) return;
-
-    const playerId =
-      localStorage.getItem("vechnyyuc_player_id") || "";
-
-    if (!isValidPlayerId(playerId)) {
-      accountMessage.textContent =
-        "Сначала добавь корректный Player ID.";
-
-      $("account").scrollIntoView({
-        behavior: "smooth",
-        block: "start"
-      });
-
-      playerIdInput.focus({ preventScroll: true });
-      return;
-    }
-
-    button.disabled = true;
-    button.textContent = "Создаём заказ...";
-
-    try {
-      const response = await fetch("/api/orders", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          playerId: playerId,
-          uc: product.uc
-        })
-      });
-
-      const result = await response.json();
-
-      if (!response.ok || !result.success) {
-        throw new Error(result.error || "Не удалось создать заказ");
+      if (!/^\d{5,20}$/.test(playerId)) {
+        alert("Сначала введи Player ID: от 5 до 20 цифр.");
+        document.getElementById("playerId").focus();
+        return;
       }
 
-      const order = result.order;
-      const orders = readOrders();
+      button.disabled = true;
+      button.textContent = "Создание...";
 
-      orders.push({
-        orderId: order.orderId,
-        uc: order.uc,
-        status: order.status,
-        date: new Date(order.createdAt).toLocaleString("ru-RU")
-      });
+      try {
+        const response = await fetch("/api/orders", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ playerId, uc })
+        });
 
-      saveOrders(orders);
-      renderAccountHistory();
+        const data = await response.json();
 
-      button.textContent = "Заказ создан";
+        if (!response.ok || !data.success) {
+          throw new Error(data.error || "Не удалось создать заявку");
+        }
 
-      accountMessage.textContent =
-        "Тестовый заказ №" + order.orderId +
-        " создан. Оплата и пополнение UC не выполняются.";
+        saveOrder(data.order);
+        renderOrders();
 
-      $("account").scrollIntoView({
-        behavior: "smooth",
-        block: "start"
-      });
+        alert(
+          `Тестовая заявка создана.\nНомер: ${data.order.order_id}`
+        );
 
-    } catch (error) {
-      console.error("VechnyyUC order error:", error);
+        location.href =
+          `/track.html?id=${encodeURIComponent(data.order.order_id)}`;
+      } catch (error) {
+        alert(error.message);
+      } finally {
+        button.disabled = false;
+        button.textContent = "Создать тестовую заявку";
+      }
+    });
 
-      button.textContent = "Повторить заказ";
-      accountMessage.textContent =
-        "Не удалось создать заказ. Попробуй ещё раз.";
-    } finally {
-      button.disabled = false;
-    }
+    card.append(title, priceText, note, button);
+    productsElement.append(card);
   });
+}
 
-  loadAccount();
+document.getElementById("saveProfile").addEventListener("click", () => {
+  const name = document.getElementById("playerName").value.trim();
+  const playerId = document.getElementById("playerId").value.trim();
 
-  console.log("VechnyyUC: приложение загружено.");
+  if (playerId && !/^\d{5,20}$/.test(playerId)) {
+    profileMessage.textContent = "Player ID должен содержать от 5 до 20 цифр.";
+    return;
+  }
+
+  localStorage.setItem("vechnyyuc_profile", JSON.stringify({ name, playerId }));
+  profileMessage.textContent = "Профиль сохранён на этом устройстве.";
 });
+
+try {
+  const profile = JSON.parse(localStorage.getItem("vechnyyuc_profile") || "{}");
+  document.getElementById("playerName").value = profile.name || "";
+  document.getElementById("playerId").value = profile.playerId || "";
+} catch {}
+
+renderPackages();
+renderOrders();
