@@ -23,7 +23,7 @@
   <h1>Отслеживание заявки</h1>
 
   <div class="panel">
-    <label for="orderId">Номер тестовой заявки</label>
+    <label for="orderId">Номер заявки</label>
     <input id="orderId" placeholder="Вставь номер заявки">
 
     <button class="button" id="checkOrder" type="button">
@@ -45,15 +45,26 @@ const button = document.getElementById("checkOrder");
 
 input.value = new URLSearchParams(location.search).get("id") || "";
 
-function showOrder(order) {
+const statusLabels = {
+  demo_pending: "Ожидает оплаты",
+  demo_paid: "Тестовая оплата подтверждена",
+  paid: "Оплачен, ожидает пополнения",
+  completed: "Выполнен",
+  demo_completed: "Тестовая заявка завершена"
+};
+
+let refreshTimer = null;
+let refreshCount = 0;
+
+function showOrder(order, demo) {
   result.replaceChildren();
 
   const fields = [
     ["Номер заявки", order.order_id],
     ["Player ID", order.player_id],
     ["Пакет", `${order.uc} UC`],
-    ["Демонстрационная цена", `${order.price} ₽`],
-    ["Статус", "Ожидает обработки (демо)"],
+    [demo ? "Демонстрационная цена" : "Сумма", `${order.price} ₽`],
+    ["Статус", statusLabels[order.status] || order.status],
     ["Дата создания", new Date(order.created_at).toLocaleString("ru-RU")]
   ];
 
@@ -66,15 +77,23 @@ function showOrder(order) {
     result.append(row);
   });
 
-  const note = document.createElement("p");
-  note.className = "notice";
-  note.textContent =
-    "Это тестовая заявка. Реальная оплата и начисление UC не выполняются.";
-
-  result.append(note);
+  if (demo) {
+    const note = document.createElement("p");
+    note.className = "notice";
+    note.textContent =
+      "Это тестовая заявка. Реальная оплата и начисление UC не выполняются.";
+    result.append(note);
+  } else if (order.status === "demo_pending") {
+    const link = document.createElement("a");
+    link.href = "/payment.html?order=" + encodeURIComponent(order.order_id);
+    link.textContent =
+      "Перейти к оплате (если уже оплатили, подождите обновления статуса)";
+    result.append(link);
+  }
 }
 
 async function checkOrder() {
+  clearTimeout(refreshTimer);
   const id = input.value.trim();
 
   result.replaceChildren();
@@ -100,7 +119,13 @@ async function checkOrder() {
     }
 
     message.textContent = "Заявка найдена.";
-    showOrder(data.order);
+    showOrder(data.order, data.demo);
+
+    // Уведомление ЮKassa может прийти с задержкой
+    if (!data.demo && data.order.status === "demo_pending" && refreshCount < 12) {
+      refreshCount += 1;
+      refreshTimer = setTimeout(checkOrder, 5000);
+    }
   } catch (error) {
     message.textContent = error.message;
   } finally {
@@ -108,7 +133,10 @@ async function checkOrder() {
   }
 }
 
-button.addEventListener("click", checkOrder);
+button.addEventListener("click", () => {
+  refreshCount = 0;
+  checkOrder();
+});
 
 if (input.value.trim()) {
   checkOrder();
