@@ -2,10 +2,13 @@
 const http = require("http");
 const fs = require("fs");
 const path = require("path");
-const { randomUUID } = require("crypto");
+const crypto = require("crypto");
 
 const publicDir = path.join(__dirname, "public");
 const port = Number(process.env.PORT) || 3000;
+
+const ADMIN_USER = process.env.ADMIN_USER;
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD;
 
 const contentTypes = {
   ".html": "text/html; charset=utf-8",
@@ -16,29 +19,14 @@ const contentTypes = {
   ".svg": "image/svg+xml"
 };
 
-// Разрешённые пакеты UC и цены из каталога
 const packages = {
-  60: 80,
-  120: 160,
-  325: 430,
-  385: 502,
-  660: 835,
-  720: 915,
-  985: 1256,
-  1320: 1671,
-  1800: 2087,
-  3850: 4174,
-  9900: 10502,
-  11950: 12591,
-  16200: 16834,
-  24300: 25254,
-  32400: 33672,
-  40500: 42991,
-  81000: 84160
+  60: 80, 120: 160, 325: 430, 385: 502,
+  660: 835, 720: 915, 985: 1256, 1320: 1671,
+  1800: 2087, 3850: 4174, 9900: 10502,
+  11950: 12591, 16200: 16834, 24300: 25254,
+  32400: 33672, 40500: 42991, 81000: 84160
 };
 
-// Демонстрационное хранилище.
-// Заказы исчезнут после перезапуска сервера.
 const orders = new Map();
 
 function sendJson(res, status, data) {
@@ -50,9 +38,50 @@ function sendJson(res, status, data) {
   res.end(JSON.stringify(data));
 }
 
+function checkAdmin(req) {
+  if (!ADMIN_USER || !ADMIN_PASSWORD) return false;
+
+  const header = req.headers.authorization || "";
+  if (!header.startsWith("Basic ")) return false;
+
+  let decoded;
+  try {
+    decoded = Buffer.from(header.slice(6), "base64").toString("utf8");
+  } catch {
+    return false;
+  }
+
+  const separator = decoded.indexOf(":");
+  if (separator < 0) return false;
+
+  const user = decoded.slice(0, separator);
+  const password = decoded.slice(separator + 1);
+
+  const hash = value =>
+    crypto.createHash("sha256").update(value).digest();
+
+  return (
+    crypto.timingSafeEqual(hash(user), hash(ADMIN_USER)) &&
+    crypto.timingSafeEqual(hash(password), hash(ADMIN_PASSWORD))
+  );
+}
+
+function requireAdmin(req, res) {
+  if (checkAdmin(req)) return true;
+
+  res.writeHead(401, {
+    "WWW-Authenticate": 'Basic realm="VechnyyUC Admin", charset="UTF-8"',
+    "Content-Type": "text/plain; charset=utf-8",
+    "Cache-Control": "no-store"
+  });
+  res.end("Admin login required");
+  return false;
+}
+
 function readJson(req) {
   return new Promise((resolve, reject) => {
     let body = "";
+
     req.on("data", chunk => {
       body += chunk;
       if (body.length > 10000) {
@@ -60,6 +89,7 @@ function readJson(req) {
         req.destroy();
       }
     });
+
     req.on("end", () => {
       try {
         resolve(JSON.parse(body || "{}"));
@@ -67,6 +97,7 @@ function readJson(req) {
         reject(new Error("Invalid JSON"));
       }
     });
+
     req.on("error", reject);
   });
 }
@@ -74,6 +105,38 @@ function readJson(req) {
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, "http://localhost");
   const pathname = url.pathname;
+
+  // Административная панель
+  if (pathname === "/admin" || pathname === "/admin/") {
+    if (!requireAdmin(req, res)) return;
+
+    return fs.readFile(
+      path.join(publicDir, "admin.html"),
+      (error, data) => {
+        if (error) {
+          res.writeHead(404);
+          return res.end("Admin page not found");
+        }
+
+        res.writeHead(200, {
+          "Content-Type": "text/html; charset=utf-8",
+          "Cache-Control": "no-store",
+          "X-Content-Type-Options": "nosniff",
+          "X-Frame-Options": "DENY"
+        });
+
+        res.end(data);
+      }
+    );
+  }
+
+  // Список заказов для администратора
+  if (pathname === "/api/admin/orders" && req.method === "GET") {
+    if (!requireAdmin(req, res)) return;
+
+    const list = Array.from(orders.values()).reverse();
+    return sendJson(res, 200, { success: true, orders: list });
+  }
 
   // Создание тестового заказа
   if (pathname === "/api/orders" && req.method === "POST") {
@@ -94,7 +157,7 @@ const server = http.createServer(async (req, res) => {
         });
       }
 
-      const orderId = randomUUID();
+      const orderId = crypto.randomUUID();
 
       const order = {
         orderId,
@@ -104,7 +167,6 @@ const server = http.createServer(async (req, res) => {
         createdAt: new Date().toISOString()
       };
 
-      // Player ID намеренно не сохраняем
       orders.set(orderId, order);
 
       return sendJson(res, 201, {
@@ -125,24 +187,20 @@ const server = http.createServer(async (req, res) => {
     const order = orders.get(orderId);
 
     if (!order) {
-      return sendJson(res, 404, {
-        error: "Заказ не найден"
-      });
+      return sendJson(res, 404, { error: "Заказ не найден" });
     }
 
-    return sendJson(res, 200, {
-      success: true,
-      order
-    });
+    return sendJson(res, 200, { success: true, order });
   }
 
-  // Раздача файлов сайта
+  // Статические файлы сайта
   if (req.method !== "GET" && req.method !== "HEAD") {
     res.writeHead(405);
     return res.end("Method Not Allowed");
   }
 
   let requested;
+
   try {
     requested = decodeURIComponent(
       pathname === "/" ? "index.html" : pathname.replace(/^\/+/, "")
@@ -164,9 +222,7 @@ const server = http.createServer(async (req, res) => {
 
   fs.readFile(filePath, (error, data) => {
     if (error) {
-      res.writeHead(404, {
-        "Content-Type": "text/plain; charset=utf-8"
-      });
+      res.writeHead(404);
       return res.end("Not found");
     }
 
@@ -183,11 +239,10 @@ const server = http.createServer(async (req, res) => {
           : "public, max-age=3600"
     });
 
-    if (req.method === "HEAD") return res.end();
     res.end(data);
   });
 });
 
 server.listen(port, "0.0.0.0", () => {
-  console.log(`VechnyyUC demo is listening on port ${port}`);
+  console.log("VechnyyUC server started on port " + port);
 });
