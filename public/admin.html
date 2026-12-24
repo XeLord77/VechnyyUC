@@ -6,36 +6,54 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>VECHNYYUC — Admin</title>
   <style>
+    * { box-sizing: border-box; }
+
     body {
       margin: 0;
-      padding: 25px;
+      padding: 24px;
       background: #101010;
       color: white;
       font-family: Arial, sans-serif;
     }
-    h1 { color: #ff3030; }
+
     .panel {
       max-width: 1000px;
       margin: auto;
     }
+
+    h1 { color: #ff3030; }
+
+    .muted { color: #aaa; }
+
     .toolbar {
       display: flex;
       gap: 10px;
       flex-wrap: wrap;
       margin: 20px 0;
     }
+
     input, select, button {
       padding: 12px;
       border-radius: 8px;
       border: 1px solid #444;
       background: #202020;
       color: white;
+      font-size: 15px;
     }
+
+    input { flex: 1; min-width: 200px; }
+
     button {
       background: #c90000;
       border: 0;
       cursor: pointer;
     }
+
+    button:disabled {
+      opacity: .6;
+      cursor: wait;
+    }
+
     .order {
       background: #202020;
       border: 1px solid #383838;
@@ -44,8 +62,17 @@
       margin-bottom: 12px;
       overflow-wrap: anywhere;
     }
+
     .status { color: #ffb347; }
-    .muted { color: #aaa; }
+
+    #count {
+      padding: 12px;
+      background: #202020;
+      border-radius: 8px;
+    }
+
+    .error { color: #ff6666; }
+    .success { color: #75db91; }
   </style>
 </head>
 <body>
@@ -55,14 +82,16 @@
 
     <div class="toolbar">
       <input id="search" placeholder="Поиск по номеру заказа">
+
       <select id="filter">
         <option value="all">Все статусы</option>
         <option value="demo_pending">Ожидает обработки</option>
       </select>
+
       <button id="refresh">Обновить</button>
     </div>
 
-    <p id="count">Загрузка...</p>
+    <p id="count">Подключение...</p>
     <section id="orders"></section>
   </main>
 
@@ -71,8 +100,10 @@
     const search = document.getElementById("search");
     const filter = document.getElementById("filter");
     const count = document.getElementById("count");
+    const refresh = document.getElementById("refresh");
 
     let allOrders = [];
+    let loading = false;
 
     function render() {
       const query = search.value.trim().toLowerCase();
@@ -80,7 +111,7 @@
 
       const visible = allOrders.filter(order => {
         const matchesSearch =
-          order.orderId.toLowerCase().includes(query);
+          String(order.orderId || "").toLowerCase().includes(query);
 
         const matchesStatus =
           status === "all" || order.status === status;
@@ -88,7 +119,11 @@
         return matchesSearch && matchesStatus;
       });
 
-      count.textContent = "Заказов: " + visible.length;
+      count.textContent =
+        "Заказов: " + visible.length +
+        " | Всего: " + allOrders.length;
+
+      count.className = "success";
       ordersBox.replaceChildren();
 
       if (!visible.length) {
@@ -108,7 +143,7 @@
 
         const price = document.createElement("p");
         price.textContent =
-          "Сумма: " + order.price.toLocaleString("ru-RU") + " ₽";
+          "Сумма: " + Number(order.price).toLocaleString("ru-RU") + " ₽";
 
         const state = document.createElement("p");
         state.className = "status";
@@ -117,7 +152,8 @@
         const date = document.createElement("p");
         date.className = "muted";
         date.textContent =
-          "Создан: " + new Date(order.createdAt).toLocaleString("ru-RU");
+          "Создан: " +
+          new Date(order.createdAt).toLocaleString("ru-RU");
 
         card.append(title, number, price, state, date);
         ordersBox.appendChild(card);
@@ -125,26 +161,54 @@
     }
 
     async function loadOrders() {
+      if (loading) return;
+
+      loading = true;
+      refresh.disabled = true;
+      count.textContent = "Загружаем заказы...";
+      count.className = "";
+
       try {
         const response = await fetch("/api/admin/orders", {
-          cache: "no-store"
+          method: "GET",
+          cache: "no-store",
+          credentials: "same-origin"
         });
 
+        if (response.status === 401) {
+          count.textContent =
+            "Ошибка авторизации. Обнови страницу и проверь логин и пароль.";
+          count.className = "error";
+          return;
+        }
+
         if (!response.ok) {
-          throw new Error("Ошибка загрузки");
+          count.textContent = "Ошибка сервера: " + response.status;
+          count.className = "error";
+          return;
         }
 
         const result = await response.json();
-        allOrders = result.orders || [];
+
+        if (!result.success || !Array.isArray(result.orders)) {
+          throw new Error("Неверный ответ сервера");
+        }
+
+        allOrders = result.orders;
         render();
+
       } catch (error) {
-        count.textContent = "Не удалось загрузить заказы.";
+        count.textContent =
+          "Не удалось загрузить заказы: " + error.message;
+        count.className = "error";
+
+      } finally {
+        loading = false;
+        refresh.disabled = false;
       }
     }
 
-    document.getElementById("refresh")
-      .addEventListener("click", loadOrders);
-
+    refresh.addEventListener("click", loadOrders);
     search.addEventListener("input", render);
     filter.addEventListener("change", render);
 
