@@ -187,7 +187,16 @@ async function sendTelegramMessage(chatId, message, replyMarkup) {
 
   return telegramRequest("sendMessage", data);
 }
-
+async function setupBotCommands() {
+  return telegramRequest("setMyCommands", {
+    commands: [
+      {
+        command: "start",
+        description: "🚀 Открыть главное меню"
+      }
+    ]
+  });
+}
 async function notifyBoth(order, message) {
   const chatIds = new Set(
     [TELEGRAM_CHAT_ID, order.telegram_chat_id]
