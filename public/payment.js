@@ -5,16 +5,22 @@ const orderPriceElement = document.getElementById("orderPrice");
 const payButton = document.getElementById("payButton");
 const paymentMessage = document.getElementById("paymentMessage");
 
-const orderId = new URLSearchParams(window.location.search).get("order");
+const params = new URLSearchParams(window.location.search);
+const orderId = params.get("order");
 
-function showMessage(message, isError = false) {
-  paymentMessage.textContent = message;
-  paymentMessage.style.color = isError ? "#ff5555" : "#7ee787";
-}
+let currentOrder = null;
+let paymentInProgress = false;
+
+const methods = {
+  card: "Банковская карта (демо)",
+  sbp: "СБП (демо)",
+  other: "Другой способ (демо)"
+};
 
 async function loadOrder() {
   if (!orderId) {
-    showMessage("Не указан номер заказа.", true);
+    orderIdElement.textContent = "Номер заказа отсутствует";
+    paymentMessage.textContent = "Откройте страницу оплаты из заказа.";
     return;
   }
 
@@ -25,62 +31,78 @@ async function loadOrder() {
 
     const data = await response.json();
 
-    if (!response.ok || !data.success || !data.order) {
-      throw new Error(data.message || "Заказ не найден.");
+    if (!response.ok || !data.order) {
+      throw new Error("Заказ не найден");
     }
 
-    const order = data.order;
+    currentOrder = data.order;
 
-    orderIdElement.textContent = order.order_id;
-    orderUCElement.textContent = order.uc;
-    orderPriceElement.textContent = order.price;
+    orderIdElement.textContent = currentOrder.order_id;
+    orderUCElement.textContent = `${currentOrder.uc} UC`;
+    orderPriceElement.textContent = `${currentOrder.price} ₽`;
 
-    if (order.status === "demo_paid") {
-      showMessage("Тестовая оплата этого заказа уже подтверждена.");
-      payButton.disabled = true;
+    if (currentOrder.status === "demo_paid") {
+      paymentMessage.textContent = "Тестовая оплата уже подтверждена.";
       return;
     }
 
-    if (order.status !== "demo_pending") {
-      showMessage("Этот заказ сейчас нельзя оплатить в демо-режиме.", true);
-      payButton.disabled = true;
+    if (currentOrder.status !== "demo_pending") {
+      paymentMessage.textContent = "Этот заказ нельзя оплатить.";
       return;
     }
 
     payButton.disabled = false;
-    showMessage("Заказ загружен. Можно провести тестовую оплату.");
   } catch (error) {
-    showMessage(error.message || "Не удалось загрузить заказ.", true);
-    payButton.disabled = true;
+    paymentMessage.textContent = error.message;
   }
 }
 
 payButton.addEventListener("click", async () => {
-  if (!orderId) return;
+  if (!currentOrder || paymentInProgress) return;
 
+  const selectedMethod = document.querySelector(
+    'input[name="paymentMethod"]:checked'
+  );
+
+  if (!selectedMethod) {
+    paymentMessage.textContent = "Выберите способ оплаты.";
+    return;
+  }
+
+  paymentInProgress = true;
   payButton.disabled = true;
-  showMessage("Обрабатываем тестовую оплату...");
+  payButton.textContent = "Обработка тестового платежа...";
 
   try {
     const response = await fetch(
       `/api/orders/${encodeURIComponent(orderId)}/demo-pay`,
-      { method: "POST" }
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          method: methods[selectedMethod.value]
+        })
+      }
     );
 
     const data = await response.json();
 
     if (!response.ok || !data.success) {
-      throw new Error(data.message || "Не удалось подтвердить тестовую оплату.");
+      throw new Error(data.message || "Не удалось обработать платёж");
     }
 
-    showMessage(
-      "Тестовая оплата подтверждена! Реальные деньги не списаны, UC не выданы."
-    );
+    paymentMessage.textContent =
+      "Тестовая оплата подтверждена! Реальные деньги не списаны, UC не выданы.";
 
-    payButton.textContent = "Тестовая оплата подтверждена";
+    payButton.textContent = "Тестовая оплата завершена";
   } catch (error) {
-    showMessage(error.message || "Произошла ошибка.", true);
+    paymentMessage.textContent = error.message;
     payButton.disabled = false;
+    payButton.textContent = "Повторить тестовую оплату";
+  } finally {
+    paymentInProgress = false;
   }
 });
 
