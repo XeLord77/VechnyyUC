@@ -1,3 +1,4 @@
+
 const productsList = [
   { uc: 60, price: 80 },
   { uc: 120, price: 160 },
@@ -20,12 +21,59 @@ const productsList = [
 
 const products = document.getElementById("products");
 
-products.innerHTML = productsList.map((product) => `
+products.innerHTML = productsList.map((product, index) => `
   <article class="product">
     <div class="tag">PUBG MOBILE</div>
     <div class="uc">${product.uc.toLocaleString("ru-RU")} UC</div>
     <p>Пакет UC</p>
     <div class="price">${product.price.toLocaleString("ru-RU")} ₽</div>
-    <button class="buy-button" disabled>Скоро</button>
+    <button class="buy-button" data-index="${index}">
+      Тестировать
+    </button>
+    <div class="order-form" id="order-${index}" hidden>
+      <label for="player-${index}">Твой Player ID</label>
+      <input
+        id="player-${index}"
+        type="text"
+        inputmode="numeric"
+        maxlength="20"
+        placeholder="Введи игровой ID"
+      >
+      <button class="confirm-button" type="button">
+        Проверить ID
+      </button>
+      <p class="order-result" aria-live="polite"></p>
+    </div>
   </article>
 `).join("");
+
+products.addEventListener("click", (event) => {
+  const buyButton = event.target.closest(".buy-button");
+
+  if (buyButton) {
+    const form = document.getElementById(
+      `order-${buyButton.dataset.index}`
+    );
+
+    form.hidden = !form.hidden;
+    return;
+  }
+
+  const confirmButton = event.target.closest(".confirm-button");
+
+  if (confirmButton) {
+    const form = confirmButton.closest(".order-form");
+    const input = form.querySelector("input");
+    const result = form.querySelector(".order-result");
+    const playerId = input.value.trim();
+
+    if (!/^\d+$/.test(playerId)) {
+      result.textContent = "Введи числовой Player ID.";
+      return;
+    }
+
+    result.textContent =
+      "Тест пройден! ID введён, но не отправлен на сервер. " +
+      "Реальное пополнение UC пока не подключено.";
+  }
+});
