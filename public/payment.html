@@ -120,49 +120,25 @@
       </div>
     </section>
 
-    <section class="payment-card">
-      <h2>Способ оплаты</h2>
-      <p>Окончательный выбор — на странице ЮKassa:</p>
+    <section class="payment-card" style="text-align:center">
+      <h2>Оплата по СБП</h2>
+      <img src="/sbp-qr.png" alt="QR-код для оплаты по СБП"
+           style="width:240px;max-width:100%;background:#fff;padding:10px;border-radius:12px">
 
-      <label class="payment-method">
-        <input type="radio" name="paymentMethod" value="card" checked>
-        <span class="method-icon">💳</span>
-        <span>
-          <strong>Банковская карта</strong>
-          <div class="method-description">Оплата через ЮKassa</div>
-        </span>
-      </label>
-
-      <label class="payment-method">
-        <input type="radio" name="paymentMethod" value="sbp">
-        <span class="method-icon">📱</span>
-        <span>
-          <strong>СБП</strong>
-          <div class="method-description">Оплата через ЮKassa</div>
-        </span>
-      </label>
-
-      <label class="payment-method">
-        <input type="radio" name="paymentMethod" value="other">
-        <span class="method-icon">🌐</span>
-        <span>
-          <strong>Другой способ</strong>
-          <div class="method-description">Оплата через ЮKassa</div>
-        </span>
-      </label>
+      <!-- ЗАМЕНИ на свои реквизиты -->
+      <p>Телефон: <strong>+7 XXX XXX-XX-XX</strong><br>
+         Банк: <strong>НАЗВАНИЕ БАНКА</strong><br>
+         Получатель: <strong>Имя Ф.</strong></p>
     </section>
 
     <section class="payment-card">
       <div class="demo-notice">
-        Проверьте номер заказа и сумму. Банковские данные
-        вводятся только на странице ЮKassa. UC зачисляются
-        после подтверждения оплаты и обработки заказа.
+        Переведите точную сумму заказа и сохраните чек.
+        Отправьте чек и номер заказа в <a href="/support.html">поддержку</a>.
+        UC зачисляются после проверки оплаты.
       </div>
 
-      <button id="payButton" disabled>
-        Перейти к оплате
-      </button>
-
+      <button id="payButton" disabled>Я оплатил</button>
       <p id="paymentMessage"></p>
     </section>
 
@@ -171,6 +147,6 @@
     </p>
   </main>
 
-  <script src="/payment.js?v=3" defer></script>
+  <script src="/payment.js?v=4" defer></script>
 </body>
 </html>
