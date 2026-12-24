@@ -26,6 +26,9 @@ const TELEGRAM_BOT_USERNAME =
 const YK_SHOP_ID = process.env.YK_SHOP_ID || "";
 const YK_SECRET = process.env.YK_SECRET || "";
 const LIVE = Boolean(YK_SHOP_ID && YK_SECRET);
+// Ручная оплата по СБП: деньги настоящие, проверяет администратор
+const MANUAL_SBP = true;
+const DEMO = !LIVE && !MANUAL_SBP;
 
 if (!process.env.DATABASE_URL) {
   console.error("DATABASE_URL is missing.");
@@ -184,7 +187,7 @@ function orderMessage(order, title, status) {
     `Количество: ${order.uc} UC\n` +
     `Сумма: ${order.price} ₽\n` +
     `Статус: ${status}` +
-    (LIVE
+    (!DEMO
       ? ""
       : "\n\nЭто демонстрационная заявка. Реальные деньги не списываются, UC не выдаются.")
   );
@@ -473,13 +476,13 @@ const server = http.createServer(async (req, res) => {
 
       await notifyBoth(order, orderMessage(
         order,
-        LIVE ? "🆕 Новая заявка VechnyyUC" : "🧪 Новая тестовая заявка VechnyyUC",
+        !DEMO ? "🆕 Новая заявка VechnyyUC" : "🧪 Новая тестовая заявка VechnyyUC",
         "Создана"
       ));
 
       return sendJson(res, 201, {
         success: true,
-        demo: !LIVE,
+        demo: DEMO,
         order,
         telegramLinked: Boolean(telegramChatId)
       });
@@ -574,7 +577,7 @@ const server = http.createServer(async (req, res) => {
 
     // Демо-оплата (отключается, когда заданы ключи ЮKassa)
     if (
-      !LIVE &&
+      DEMO &&
       pathname.startsWith("/api/orders/") &&
       pathname.endsWith("/demo-pay") &&
       req.method === "POST"
@@ -632,7 +635,7 @@ const server = http.createServer(async (req, res) => {
          WHERE order_id = $1 AND status = ANY($3)
          RETURNING order_id, player_id, uc, price, status,
                    telegram_chat_id, created_at`,
-        [id, LIVE ? "completed" : "demo_completed", allowed]
+        [id, !DEMO ? "completed" : "demo_completed", allowed]
       );
 
       if (!result.rows.length) {
@@ -648,7 +651,7 @@ const server = http.createServer(async (req, res) => {
         order, "✅ Заявка завершена", "Завершена"
       ));
 
-      return sendJson(res, 200, { success: true, demo: !LIVE, order });
+      return sendJson(res, 200, { success: true, demo: DEMO, order });
     }
 
     // Получение заявки
@@ -671,7 +674,7 @@ const server = http.createServer(async (req, res) => {
 
       return sendJson(res, 200, {
         success: true,
-        demo: !LIVE,
+        demo: DEMO,
         order: result.rows[0]
       });
     }
@@ -689,7 +692,7 @@ const server = http.createServer(async (req, res) => {
 
       return sendJson(res, 200, {
         success: true,
-        demo: !LIVE,
+        demo: DEMO,
         orders: result.rows
       });
     }
