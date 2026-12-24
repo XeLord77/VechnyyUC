@@ -8,7 +8,37 @@
   <meta name="color-scheme" content="dark">
   <title>Админ-панель — VechnyyUC</title>
   <link rel="stylesheet" href="/style.css?v=5">
+
+  <style>
+    .admin-order {
+      white-space: pre-line;
+      overflow-wrap: anywhere;
+      padding: 16px;
+      margin: 14px 0;
+      border: 1px solid #333;
+      border-radius: 12px;
+      background: #111;
+    }
+
+    .admin-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .admin-actions button:disabled {
+      opacity: .5;
+      cursor: not-allowed;
+    }
+
+    .status-done {
+      color: #7ee0a1;
+      margin-top: 12px;
+    }
+  </style>
 </head>
+
 <body>
 <header class="topbar">
   <a class="logo" href="/">VECHNYY<span>UC</span></a>
@@ -26,12 +56,50 @@
   </button>
 
   <p id="message" class="message" role="status" aria-live="polite"></p>
+
   <div id="orders" class="panel">Загрузка...</div>
 </main>
 
 <script>
+"use strict";
+
 const ordersElement = document.getElementById("orders");
 const message = document.getElementById("message");
+
+async function completeOrder(orderId, button) {
+  if (!confirm("Завершить демонстрационную заявку?")) return;
+
+  button.disabled = true;
+  button.textContent = "Завершаем...";
+
+  try {
+    const response = await fetch(
+      `/api/admin/orders/${encodeURIComponent(orderId)}/complete`,
+      {
+        method: "POST",
+        cache: "no-store"
+      }
+    );
+
+    const data = await response.json();
+
+    if (response.status === 401) {
+      throw new Error("Проверь логин и пароль администратора.");
+    }
+
+    if (!response.ok || !data.success) {
+      throw new Error(data.error || "Не удалось завершить заявку.");
+    }
+
+    message.textContent = "Демо-заявка успешно завершена.";
+    await loadOrders();
+
+  } catch (error) {
+    message.textContent = error.message;
+    button.disabled = false;
+    button.textContent = "Завершить заявку";
+  }
+}
 
 async function loadOrders() {
   message.textContent = "Загружаем заявки...";
@@ -43,7 +111,9 @@ async function loadOrders() {
     });
 
     if (response.status === 401) {
-      throw new Error("Не удалось войти. Проверь логин и пароль администратора.");
+      throw new Error(
+        "Не удалось войти. Проверь логин и пароль администратора."
+      );
     }
 
     const data = await response.json();
@@ -52,14 +122,16 @@ async function loadOrders() {
       throw new Error(data.error || "Ошибка загрузки заявок.");
     }
 
-    if (!data.orders.length) {
+    if (!Array.isArray(data.orders) || data.orders.length === 0) {
       ordersElement.textContent = "Заявок пока нет.";
     } else {
       data.orders.forEach(order => {
         const item = document.createElement("div");
-        item.className = "order-row";
+        item.className = "admin-order";
 
-        item.textContent = [
+        const details = document.createElement("div");
+
+        details.textContent = [
           `Номер: ${order.order_id}`,
           `Player ID: ${order.player_id}`,
           `Пакет: ${order.uc} UC`,
@@ -68,18 +140,48 @@ async function loadOrders() {
           `Дата: ${new Date(order.created_at).toLocaleString("ru-RU")}`
         ].join("\n");
 
-        item.style.whiteSpace = "pre-line";
+        item.append(details);
+
+        if (
+          order.status === "demo_pending" ||
+          order.status === "demo_paid"
+        ) {
+          const actions = document.createElement("div");
+          actions.className = "admin-actions";
+
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "button";
+          button.textContent = "Завершить заявку";
+
+          button.addEventListener("click", () => {
+            completeOrder(order.order_id, button);
+          });
+
+          actions.append(button);
+          item.append(actions);
+
+        } else if (order.status === "demo_completed") {
+          const done = document.createElement("p");
+          done.className = "status-done";
+          done.textContent = "✓ Демо-заявка завершена";
+          item.append(done);
+        }
+
         ordersElement.append(item);
       });
     }
 
     message.textContent = `Заявок загружено: ${data.orders.length}`;
+
   } catch (error) {
     message.textContent = error.message;
   }
 }
 
-document.getElementById("refresh").addEventListener("click", loadOrders);
+document
+  .getElementById("refresh")
+  .addEventListener("click", loadOrders);
 
 loadOrders();
 </script>
