@@ -27,7 +27,7 @@ const YK_SHOP_ID = process.env.YK_SHOP_ID || "";
 const YK_SECRET = process.env.YK_SECRET || "";
 const LIVE = Boolean(YK_SHOP_ID && YK_SECRET);
 // Ручная оплата по СБП: деньги настоящие, проверяет администратор
-const MANUAL_SBP = true;
+const MANUAL_SBP = false;
 const DEMO = !LIVE && !MANUAL_SBP;
 
 if (!process.env.DATABASE_URL) {
