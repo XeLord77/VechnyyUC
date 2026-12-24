@@ -1,94 +1,223 @@
 
-(() => {
-  const reducedMotion = window.matchMedia(
-    "(prefers-reduced-motion: reduce)"
-  ).matches;
+/* =====================================
+   VECHNYYUC — VISUAL EFFECTS
+   ===================================== */
 
-  // Загрузочный экран
-  function createLoader() {
-    if (reducedMotion || document.getElementById("vuc-loader")) return;
+:root {
+  --effect-red: #ed3434;
+  --effect-glow: rgba(237, 52, 52, .35);
+}
 
-    const loader = document.createElement("div");
-    loader.id = "vuc-loader";
+/* Плавная прокрутка */
+html {
+  scroll-behavior: smooth;
+}
 
-    loader.innerHTML = `
-      <div class="vuc-loader-logo">VECHNYYUC</div>
-      <div class="vuc-loader-line"></div>
-    `;
+/* Появление страницы */
+body {
+  animation: pageAppear .65s ease both;
+}
 
-    document.body.prepend(loader);
+@keyframes pageAppear {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
 
-    const hide = () => {
-      loader.classList.add("hidden");
-      setTimeout(() => loader.remove(), 500);
-    };
+/* Кнопки */
+button,
+.button,
+a.button {
+  transition:
+    transform .2s ease,
+    box-shadow .25s ease,
+    background .25s ease,
+    border-color .25s ease;
+}
 
-    if (document.readyState === "complete") {
-      hide();
-    } else {
-      window.addEventListener("load", hide, { once: true });
-    }
+button:hover,
+.button:hover,
+a.button:hover {
+  box-shadow: 0 0 18px var(--effect-glow);
+  transform: translateY(-2px);
+}
 
-    // Не оставляем заставку на экране надолго
-    setTimeout(hide, 2500);
+button:active,
+.button:active,
+a.button:active {
+  transform: scale(.97);
+}
+
+/* Карточки */
+.card,
+.package-card,
+.product-card,
+.package,
+.order-card {
+  transition:
+    transform .25s ease,
+    border-color .25s ease,
+    box-shadow .25s ease;
+}
+
+.card:hover,
+.package-card:hover,
+.product-card:hover,
+.package:hover,
+.order-card:hover {
+  transform: translateY(-4px);
+  border-color: var(--effect-red);
+  box-shadow: 0 9px 28px rgba(237, 52, 52, .12);
+}
+
+/* Красивые поля */
+input,
+textarea,
+select {
+  transition: border-color .2s ease, box-shadow .2s ease;
+}
+
+input:focus,
+textarea:focus,
+select:focus {
+  outline: none;
+  border-color: var(--effect-red);
+  box-shadow: 0 0 0 3px rgba(237, 52, 52, .12);
+}
+
+/* Заголовки */
+h1 {
+  animation: titleAppear .7s ease both;
+}
+
+@keyframes titleAppear {
+  from {
+    opacity: 0;
+    transform: translateY(15px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Красное свечение */
+.logo,
+.site-logo {
+  transition: text-shadow .25s ease;
+}
+
+.logo:hover,
+.site-logo:hover {
+  text-shadow: 0 0 16px var(--effect-red);
+}
+
+/* Плавное появление элементов */
+.reveal {
+  opacity: 0;
+  transform: translateY(20px);
+  transition:
+    opacity .6s ease,
+    transform .6s ease;
+}
+
+.reveal.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Загрузка */
+#vuc-loader {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  background: #090909;
+  transition: opacity .4s ease, visibility .4s ease;
+}
+
+#vuc-loader.hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.vuc-loader-logo {
+  color: #ed3434;
+  font-size: 30px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  animation: loaderPulse 1.3s ease-in-out infinite;
+}
+
+.vuc-loader-line {
+  width: 130px;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 20px;
+  background: #292929;
+}
+
+.vuc-loader-line::after {
+  content: "";
+  display: block;
+  width: 45%;
+  height: 100%;
+  border-radius: inherit;
+  background: #ed3434;
+  animation: loaderMove 1s ease-in-out infinite;
+}
+
+@keyframes loaderPulse {
+  50% {
+    opacity: .55;
+    transform: scale(.96);
+  }
+}
+
+@keyframes loaderMove {
+  from { transform: translateX(-110%); }
+  to { transform: translateX(250%); }
+}
+
+/* Ссылка при нажатии */
+a {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Уважение системных настроек */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
+
+/* Мобильная версия */
+@media (max-width: 600px) {
+  button:hover,
+  .button:hover,
+  .card:hover,
+  .package-card:hover,
+  .product-card:hover {
+    transform: none;
+    box-shadow: none;
   }
 
-  // Появление элементов при прокрутке
-  function initReveal() {
-    if (reducedMotion) return;
-
-    const selectors = [
-      ".card",
-      ".package-card",
-      ".product-card",
-      ".package",
-      ".order-card"
-    ];
-
-    const elements = document.querySelectorAll(selectors.join(","));
-
-    if (!("IntersectionObserver" in window)) {
-      elements.forEach(el => el.classList.add("visible"));
-      return;
-    }
-
-    const observer = new IntersectionObserver(entries => {
-      entries.forEach(entry => {
-        if (entry.isIntersecting) {
-          entry.target.classList.add("visible");
-          observer.unobserve(entry.target);
-        }
-      });
-    }, {
-      threshold: 0.08
-    });
-
-    elements.forEach(el => {
-      el.classList.add("reveal");
-      observer.observe(el);
-    });
+  #vuc-loader {
+    padding-bottom: env(safe-area-inset-bottom);
   }
-
-  function start() {
-    createLoader();
-    initReveal();
-  }
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", start, { once: true });
-  } else {
-    start();
-  }
-
-  // Обновление анимаций для динамически созданных карточек
-  const observer = new MutationObserver(() => {
-    initReveal();
-  });
-
-  window.addEventListener("load", () => {
-    observer.observe(document.body, {
-      childList: true,
-      subtree: true
-    });
-  }, { once: true });
-})();
+}
