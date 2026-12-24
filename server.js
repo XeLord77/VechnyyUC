@@ -56,6 +56,7 @@ function readJson(req) {
 
     req.on("data", chunk => {
       body += chunk;
+
       if (body.length > 10000) {
         reject(new Error("Request too large"));
         req.destroy();
@@ -108,6 +109,7 @@ function requireAdmin(req, res) {
     "WWW-Authenticate": 'Basic realm="VechnyyUC Admin"',
     "Content-Type": "text/plain; charset=utf-8"
   });
+
   res.end("Требуется вход администратора");
   return false;
 }
@@ -132,6 +134,7 @@ function telegramRequest(method, data = {}) {
       let result = "";
 
       response.on("data", chunk => result += chunk);
+
       response.on("end", () => {
         try {
           const parsed = JSON.parse(result);
@@ -279,8 +282,21 @@ function safeFile(filePath) {
 }
 
 const server = http.createServer(async (req, res) => {
-  const url = new URL(req.url, `http://${req.headers.host || "localhost"}`);
-  const pathname = decodeURIComponent(url.pathname);
+  const url = new URL(
+    req.url,
+    `http://${req.headers.host || "localhost"}`
+  );
+
+  let pathname;
+
+  try {
+    pathname = decodeURIComponent(url.pathname);
+  } catch {
+    return sendJson(res, 400, {
+      success: false,
+      error: "Неверный адрес"
+    });
+  }
 
   try {
     if (pathname === "/api/health" && req.method === "GET") {
@@ -288,10 +304,13 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (pathname === "/api/packages" && req.method === "GET") {
-      return sendJson(res, 200, { success: true, packages });
+      return sendJson(res, 200, {
+        success: true,
+        packages
+      });
     }
 
-    // Создание ссылки для привязки Telegram
+    // Создание ссылки привязки Telegram
     if (pathname === "/api/telegram/link" && req.method === "POST") {
       if (!TELEGRAM_BOT_USERNAME) {
         return sendJson(res, 503, {
@@ -349,14 +368,19 @@ const server = http.createServer(async (req, res) => {
       });
     }
 
-    // Webhook Telegram: покупатель запускает бота по ссылке
-    if (pathname === "/api/telegram/webhook" && req.method === "POST") {
+    // Приём обновлений Telegram
+    if (
+      pathname === "/api/telegram/webhook" &&
+      req.method === "POST"
+    ) {
       if (
         !TELEGRAM_WEBHOOK_SECRET ||
         req.headers["x-telegram-bot-api-secret-token"] !==
           TELEGRAM_WEBHOOK_SECRET
       ) {
-        return sendJson(res, 403, { success: false });
+        return sendJson(res, 403, {
+          success: false
+        });
       }
 
       const update = await readJson(req);
@@ -396,10 +420,52 @@ const server = http.createServer(async (req, res) => {
         );
       }
 
-      return sendJson(res, 200, { success: true });
+      return sendJson(res, 200, {
+        success: true
+      });
     }
 
-    // Проверка текущего webhook без его изменения
+    // Включение webhook
+    if (
+      pathname === "/api/admin/telegram-webhook" &&
+      req.method === "POST"
+    ) {
+      if (!requireAdmin(req, res)) return;
+
+      if (!TELEGRAM_BOT_TOKEN || !TELEGRAM_WEBHOOK_SECRET) {
+        return sendJson(res, 503, {
+          success: false,
+          error: "Не настроены Telegram bot token или webhook secret"
+        });
+      }
+
+      const webhookUrl =
+        "https://vechnyyuc.onrender.com/api/telegram/webhook";
+
+      try {
+        const result = await telegramRequest("setWebhook", {
+          url: webhookUrl,
+          secret_token: TELEGRAM_WEBHOOK_SECRET,
+          allowed_updates: ["message"],
+          drop_pending_updates: false
+        });
+
+        return sendJson(res, 200, {
+          success: true,
+          webhookConfigured: result === true,
+          webhookUrl
+        });
+      } catch (error) {
+        console.error("Webhook setup error:", error.message);
+
+        return sendJson(res, 502, {
+          success: false,
+          error: "Telegram не принял настройку webhook"
+        });
+      }
+    }
+
+    // Проверка webhook
     if (
       pathname === "/api/admin/telegram-status" &&
       req.method === "GET"
@@ -607,6 +673,7 @@ const server = http.createServer(async (req, res) => {
       });
     }
 
+    // Админ-панель
     if (pathname === "/admin" || pathname === "/admin/") {
       if (!requireAdmin(req, res)) return;
 
@@ -620,20 +687,29 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (pathname === "/admin.html") {
-      res.writeHead(302, { Location: "/admin" });
+      res.writeHead(302, {
+        Location: "/admin"
+      });
+
       return res.end();
     }
 
+    // Статические файлы
     const relativePath = pathname === "/"
       ? "index.html"
       : pathname.slice(1);
 
     const file = safeFile(relativePath);
 
-    if (!file || !fs.existsSync(file) || !fs.statSync(file).isFile()) {
+    if (
+      !file ||
+      !fs.existsSync(file) ||
+      !fs.statSync(file).isFile()
+    ) {
       res.writeHead(404, {
         "Content-Type": "text/plain; charset=utf-8"
       });
+
       return res.end("Страница не найдена");
     }
 
