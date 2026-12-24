@@ -1,161 +1,16 @@
 
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ru" class="loader-active">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#090909">
-  <meta name="color-scheme" content="dark">
-  <meta name="description" content="VechnyyUC — демонстрационный каталог игровых пакетов.">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#100809">
 
-  <title>VechnyyUC — UC каталог</title>
+  <title>VechnyyUC — PUBG MOBILE</title>
 
   <style>
-    /* ПОЛНОЭКРАННАЯ ЗАГРУЗКА */
-
-    html.loader-active,
-    html.loader-active body {
-      background: #090909 !important;
-      overflow: hidden !important;
-    }
-
-    html.loader-active body > *:not(#siteLoader) {
-      visibility: hidden !important;
-    }
-
-    #siteLoader {
-      position: fixed !important;
-      inset: 0 !important;
-      width: 100% !important;
-      height: 100vh !important;
-      height: 100dvh !important;
-      z-index: 2147483647 !important;
-
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-direction: column;
-
-      background: #090909 !important;
-      opacity: 1;
-      visibility: visible;
-      transition: opacity .85s ease, visibility .85s ease;
-    }
-
-    #siteLoader.hidden {
-      opacity: 0 !important;
-      visibility: hidden !important;
-      pointer-events: none !important;
-    }
-
-    .loader-logo {
-      color: #fff;
-      font-size: 39px;
-      font-weight: 900;
-      letter-spacing: 3px;
-      animation: logoPulse 1.5s ease-in-out infinite;
-    }
-
-    .loader-logo span {
-      color: #ff303b;
-    }
-
-    .loader-spinner {
-      width: 48px;
-      height: 48px;
-      margin-top: 28px;
-      border: 4px solid rgba(255,255,255,.12);
-      border-top-color: #ff303b;
-      border-radius: 50%;
-      animation: loaderSpin .8s linear infinite;
-    }
-
-    .loader-text {
-      margin-top: 20px;
-      color: #aaa;
-      font-size: 12px;
-      letter-spacing: 4px;
-    }
-
-    @keyframes loaderSpin {
-      to { transform: rotate(360deg); }
-    }
-
-    @keyframes logoPulse {
-      0%, 100% {
-        opacity: .65;
-        transform: scale(.97);
-      }
-      50% {
-        opacity: 1;
-        transform: scale(1.04);
-      }
-    }
-
-    /* НИЖНЯЯ ПАНЕЛЬ ПО ЦЕНТРУ */
-
-    .bottom-navigation {
-      position: fixed !important;
-
-      left: 50% !important;
-      right: auto !important;
-      bottom: calc(10px + env(safe-area-inset-bottom)) !important;
-
-      transform: translateX(-50%) !important;
-
-      width: calc(100% - 24px) !important;
-      max-width: 500px !important;
-      box-sizing: border-box !important;
-
-      z-index: 2147483000 !important;
-
-      display: grid !important;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 7px;
-
-      padding: 9px;
-
-      background: rgba(15, 15, 18, .96);
-      border: 1px solid rgba(255, 65, 65, .45);
-      border-radius: 18px;
-
-      box-shadow: 0 8px 35px rgba(0,0,0,.55);
-
-      backdrop-filter: blur(15px);
-      -webkit-backdrop-filter: blur(15px);
-    }
-
-    .bottom-navigation a {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-direction: column;
-      gap: 5px;
-
-      padding: 9px 3px;
-
-      color: #aaa;
-      text-decoration: none;
-      font-size: 11px;
-      font-weight: 700;
-
-      border-radius: 12px;
-      transition: .2s ease;
-    }
-
-    .bottom-navigation a.active {
-      color: white;
-      background: rgba(255, 48, 59, .2);
-      box-shadow: inset 0 0 0 1px rgba(255,48,59,.35);
-    }
-
-    .bottom-navigation .nav-icon {
-      font-size: 21px;
-      line-height: 1;
-    }
-
-    body {
-      padding-bottom: 110px !important;
+    * {
+      box-sizing: border-box;
     }
 
     html {
@@ -163,10 +18,110 @@
       scroll-padding-top: 85px;
     }
 
-    @media (prefers-reduced-motion: reduce) {
-      .loader-logo,
-      .loader-spinner {
-        animation-duration: 2s;
+    body {
+      padding-bottom: 105px;
+    }
+
+    #siteLoader {
+      position: fixed;
+      inset: 0;
+      z-index: 999999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 18px;
+      background: #100809;
+      color: white;
+      transition: opacity .5s ease, visibility .5s ease;
+    }
+
+    #siteLoader.hidden {
+      opacity: 0;
+      visibility: hidden;
+    }
+
+    .loader-logo {
+      font-size: 30px;
+      font-weight: 900;
+      color: #ff4652;
+      letter-spacing: 2px;
+    }
+
+    .loader-spinner {
+      width: 42px;
+      height: 42px;
+      border: 4px solid #ffffff22;
+      border-top-color: #ff4652;
+      border-radius: 50%;
+      animation: loaderSpin .8s linear infinite;
+    }
+
+    @keyframes loaderSpin {
+      to { transform: rotate(360deg); }
+    }
+
+    .bottom-navigation {
+      position: fixed !important;
+      left: 50% !important;
+      right: auto !important;
+      bottom: max(12px, env(safe-area-inset-bottom)) !important;
+      transform: translateX(-50%) !important;
+      width: calc(100% - 24px) !important;
+      max-width: 500px !important;
+      z-index: 2147483000 !important;
+
+      display: grid !important;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 5px;
+
+      padding: 10px 7px;
+      border-radius: 18px;
+      border: 1px solid #ff465255;
+      background: rgba(15, 10, 11, .96);
+      box-shadow: 0 8px 30px #0009;
+      backdrop-filter: blur(15px);
+    }
+
+    .bottom-navigation a {
+      min-width: 0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      flex-direction: column;
+      gap: 5px;
+      padding: 9px 2px;
+      border-radius: 12px;
+      color: #ddd;
+      text-decoration: none;
+      font-size: 11px;
+      font-weight: 800;
+      text-align: center;
+      white-space: nowrap;
+      transition: .2s ease;
+    }
+
+    .bottom-navigation a.active {
+      background: #ff303b24;
+      color: #ff6872;
+    }
+
+    .bottom-navigation a:active {
+      transform: scale(.94);
+    }
+
+    #myOrders {
+      scroll-margin-top: 100px;
+    }
+
+    @media(max-width: 360px) {
+      .bottom-navigation {
+        gap: 2px;
+        padding: 8px 4px;
+      }
+
+      .bottom-navigation a {
+        font-size: 10px;
       }
     }
   </style>
@@ -181,234 +136,195 @@
 
 <body>
 
-<!-- ЭКРАН ЗАГРУЗКИ -->
-<div id="siteLoader" role="status" aria-label="Загрузка сайта">
-  <div class="loader-logo">VECHNYY<span>UC</span></div>
-  <div class="loader-spinner"></div>
-  <div class="loader-text">ЗАГРУЗКА САЙТА...</div>
-</div>
+  <!-- ЗАГРУЗКА -->
+  <div id="siteLoader">
+    <div class="loader-logo">VECHNYYUC</div>
+    <div class="loader-spinner"></div>
+    <div>Загрузка проекта...</div>
+  </div>
 
-<header class="topbar">
-  <a class="logo" href="/">VECHNYY<span>UC</span></a>
+  <!-- ШАПКА -->
+  <header class="header">
+    <div class="wrap">
+      <a href="#" class="logo">VECHNYYUC</a>
 
-  <nav>
-    <a href="#catalog">Каталог</a>
-    <a href="#account">Профиль</a>
-    <a href="/track.html">Отслеживание</a>
-    <a href="/support.html">Поддержка</a>
-  </nav>
-</header>
-
-<main>
+      <nav class="nav">
+        <a href="#catalog">Каталог</a>
+        <a href="#account">Профиль</a>
+        <a href="#myOrders">Заказы</a>
+        <a href="/support.html">Поддержка</a>
+      </nav>
+    </div>
+  </header>
 
   <!-- ГЛАВНЫЙ ЭКРАН -->
-  <section class="hero wrap" id="home">
-    <div class="hero-content">
-      <p class="eyebrow">PUBG MOBILE · DEMO PROJECT</p>
+  <main>
 
-      <h1>
-        ТВОИ UC.<br>
-        <span>ТВОЙ СТИЛЬ.</span>
-      </h1>
+    <section class="hero">
+      <div class="wrap">
+        <p class="eyebrow">PUBG MOBILE PROJECT</p>
 
-      <p>Демонстрационный каталог игровых пакетов VechnyyUC.</p>
+        <h1>
+          VECHNYY<span>UC</span>
+        </h1>
 
-      <div class="hero-buttons">
-        <a class="button" href="#catalog">Открыть каталог</a>
-        <a class="button secondary" href="/track.html">
-          Отследить заявку
+        <p>
+          Добро пожаловать в VechnyyUC!
+        </p>
+
+        <a href="#catalog" class="button">
+          Открыть каталог
         </a>
       </div>
-    </div>
+    </section>
 
-    <div class="hero-art">UC<span>+</span></div>
-  </section>
+    <!-- КАТАЛОГ -->
+    <section class="wrap section" id="catalog">
+      <p class="eyebrow">UC CATALOG</p>
+      <h2>Каталог UC</h2>
 
-  <!-- КАТАЛОГ -->
-  <section class="wrap section" id="catalog">
-    <p class="eyebrow">ВЫБЕРИ ПАКЕТ</p>
-    <h2>Каталог UC</h2>
+      <p>
+        Выбери демонстрационный пакет.
+      </p>
 
-    <div id="products" class="products">
-      <p>Загрузка каталога...</p>
-    </div>
+      <div id="products" class="products">
+        Загрузка каталога...
+      </div>
+    </section>
 
-    <p class="notice">
-      Демонстрационные цены. Оплата и выдача UC не выполняются.
-    </p>
-  </section>
+    <!-- ПРОФИЛЬ -->
+    <section class="wrap section" id="account">
+      <p class="eyebrow">PLAYER PROFILE</p>
+      <h2>Личный кабинет</h2>
 
-  <!-- ПРОФИЛЬ -->
-  <section class="wrap section" id="account">
-    <p class="eyebrow">PLAYER PROFILE</p>
-    <h2>Личный кабинет</h2>
+      <div class="panel">
 
-    <div class="panel">
-      <label for="playerName">Имя игрока</label>
+        <label for="playerName">Имя игрока</label>
+        <input
+          id="playerName"
+          type="text"
+          placeholder="Введи свой ник"
+          maxlength="30"
+        >
 
-      <input
-        id="playerName"
-        maxlength="30"
-        autocomplete="nickname"
-        placeholder="Имя игрока"
-      >
+        <label for="playerId">PUBG MOBILE Player ID</label>
+        <input
+          id="playerId"
+          type="text"
+          inputmode="numeric"
+          placeholder="Введи Player ID"
+          maxlength="20"
+        >
 
-      <label for="playerId">PUBG MOBILE Player ID</label>
+        <button
+          class="button"
+          id="saveProfile"
+          type="button"
+        >
+          Сохранить профиль
+        </button>
 
-      <input
-        id="playerId"
-        inputmode="numeric"
-        maxlength="20"
-        placeholder="От 5 до 20 цифр"
-      >
+        <p id="profileMessage"></p>
 
-      <button class="button" id="saveProfile" type="button">
-        Сохранить профиль
-      </button>
+        <h3>Мои тестовые заявки</h3>
 
-      <p id="profileMessage" class="message" aria-live="polite"></p>
+        <div id="myOrders">
+          Пока заявок нет.
+        </div>
 
-      <h3>Мои тестовые заявки</h3>
+      </div>
+    </section>
 
-      <div id="myOrders">Пока заявок нет.</div>
-    </div>
-  </section>
-
-  <!-- ОТСЛЕЖИВАНИЕ -->
-  <section class="wrap section" id="tracking">
-    <div class="panel">
-      <h2>Отслеживание заявки</h2>
-      <p>Проверь статус своей тестовой заявки по её номеру.</p>
-
-      <a class="button" href="/track.html">
-        Открыть отслеживание
-      </a>
-    </div>
-  </section>
-
-  <!-- О ПРОЕКТЕ -->
-  <section class="wrap section" id="about">
-    <div class="panel">
+    <!-- О ПРОЕКТЕ -->
+    <section class="wrap section" id="about">
+      <p class="eyebrow">ABOUT PROJECT</p>
       <h2>О проекте</h2>
 
-      <p>
-        VechnyyUC — независимый демонстрационный проект.
-        Он не связан с PUBG MOBILE или KRAFTON.
-      </p>
+      <div class="panel">
+        <p>
+          VechnyyUC — демонстрационный проект
+          с личным кабинетом, каталогом и системой
+          отслеживания тестовых заявок.
+        </p>
 
-      <p>
-        Проверка Player ID подтверждает только правильность
-        формата, а не существование игрового аккаунта.
-      </p>
+        <p>
+          Все операции на сайте демонстрационные.
+          Реальные платежи и выдача UC не выполняются.
+        </p>
+      </div>
+    </section>
 
-      <p>
-        Не вводи пароли от игровых аккаунтов и платёжные данные.
-      </p>
+  </main>
 
-      <a
-        href="https://t.me/TERRORiST_MILF"
-        target="_blank"
-        rel="noopener noreferrer"
-      >
-        Поддержка в Telegram
-      </a>
-    </div>
-  </section>
+  <!-- БЫСТРАЯ НАВИГАЦИЯ -->
+  <nav class="bottom-navigation" aria-label="Основная навигация">
 
-</main>
+    <a href="#catalog" data-section="catalog">
+      <span>🛍️</span>
+      <span>Каталог</span>
+    </a>
 
-<footer>
-  © 2026 VechnyyUC · DEMO PROJECT
-</footer>
+    <a href="#account" data-section="account">
+      <span>👤</span>
+      <span>Профиль</span>
+    </a>
 
-<!-- ЗАКРЕПЛЁННАЯ НИЖНЯЯ ПАНЕЛЬ -->
-<nav class="bottom-navigation" aria-label="Основная навигация">
+    <a href="#myOrders" data-section="myOrders">
+      <span>📦</span>
+      <span>Заказы</span>
+    </a>
 
-  <a href="#catalog" data-section="catalog">
-    <span class="nav-icon">🛍️</span>
-    <span>Каталог</span>
-  </a>
+    <a href="/support.html">
+      <span>💬</span>
+      <span>Поддержка</span>
+    </a>
 
-  <a href="#account" data-section="account">
-    <span class="nav-icon">👤</span>
-    <span>Профиль</span>
-  </a>
+  </nav>
 
-  <a href="/support.html">
-    <span class="nav-icon">💬</span>
-    <span>Поддержка</span>
-  </a>
+  <!-- СКРИПТЫ -->
+  <script src="/app.js?v=5" defer></script>
+  <script src="/snow.js?v=1" defer></script>
+  <script src="/background.js?v=1" defer></script>
 
-</nav>
+  <script>
+    // Скрытие экрана загрузки
+    window.addEventListener("load", () => {
+      setTimeout(() => {
+        const loader = document.getElementById("siteLoader");
 
-<script src="/app.js?v=5" defer></script>
-<script src="/snow.js?v=1" defer></script>
-<script src="/background.js?v=1" defer></script>
+        if (loader) {
+          loader.classList.add("hidden");
+        }
 
-<script>
-  // ЗАГРУЗКА
-  const loader = document.getElementById("siteLoader");
-  let loaderHidden = false;
-
-  function hideLoader() {
-    if (loaderHidden) return;
-
-    loaderHidden = true;
-
-    loader.classList.add("hidden");
-    document.documentElement.classList.remove("loader-active");
-
-    setTimeout(function () {
-      loader.style.display = "none";
-    }, 900);
-  }
-
-  window.addEventListener("load", function () {
-    setTimeout(hideLoader, 600);
-  });
-
-  setTimeout(hideLoader, 10000);
-
-  // ПОДСВЕТКА РАЗДЕЛОВ
-  const navigationLinks = document.querySelectorAll(
-    ".bottom-navigation a[data-section]"
-  );
-
-  const sections = [
-    document.getElementById("catalog"),
-    document.getElementById("account")
-  ];
-
-  function updateNavigation() {
-    const marker = window.scrollY + window.innerHeight * 0.35;
-    let activeSection = "";
-
-    sections.forEach(function (section) {
-      if (
-        section &&
-        marker >= section.offsetTop &&
-        marker < section.offsetTop + section.offsetHeight
-      ) {
-        activeSection = section.id;
-      }
+        document.documentElement.classList.remove("loader-active");
+      }, 500);
     });
 
-    navigationLinks.forEach(function (link) {
-      link.classList.toggle(
-        "active",
-        link.dataset.section === activeSection
-      );
+    // Подсветка активного раздела
+    document.querySelectorAll(
+      '.bottom-navigation a[data-section]'
+    ).forEach(link => {
+      link.addEventListener("click", () => {
+        document.querySelectorAll(
+          ".bottom-navigation a"
+        ).forEach(item => item.classList.remove("active"));
+
+        link.classList.add("active");
+      });
     });
-  }
 
-  window.addEventListener("scroll", updateNavigation, {
-    passive: true
-  });
-
-  window.addEventListener("resize", updateNavigation);
-
-  updateNavigation();
-</script>
+    // Кнопка "Заказы" прокручивает к списку заявок
+    document.querySelector(
+      '.bottom-navigation a[data-section="myOrders"]'
+    )?.addEventListener("click", () => {
+      setTimeout(() => {
+        document.getElementById("myOrders")?.scrollIntoView({
+          behavior: "smooth",
+          block: "start"
+        });
+      }, 50);
+    });
+  </script>
 
 </body>
 </html>
