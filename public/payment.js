@@ -8,7 +8,6 @@ const params = new URLSearchParams(window.location.search);
 const orderId = params.get("order");
 
 let currentOrder = null;
-let paymentInProgress = false;
 
 const statusMessages = {
   demo_paid: "Тестовая оплата уже подтверждена.",
@@ -53,56 +52,10 @@ async function loadOrder() {
   }
 }
 
-function post(action) {
-  return fetch(
-    `/api/orders/${encodeURIComponent(orderId)}/${action}`,
-    { method: "POST" }
-  );
-}
-
-payButton.addEventListener("click", async () => {
-  if (!currentOrder || paymentInProgress) return;
-
-  if (!document.querySelector('input[name="paymentMethod"]:checked')) {
-    paymentMessage.textContent = "Выберите способ оплаты.";
-    return;
-  }
-
-  paymentInProgress = true;
+payButton.addEventListener("click", () => {
   payButton.disabled = true;
-  const buttonText = payButton.textContent;
-  payButton.textContent = "Обработка...";
-
-  try {
-    let response = await post("pay");
-    const demo = response.status === 503; // ЮKassa не настроена
-    if (demo) response = await post("demo-pay");
-
-    const data = await response.json();
-
-    if (!response.ok || !data.success) {
-      throw new Error(data.error || "Не удалось обработать платёж");
-    }
-
-    if (demo) {
-      paymentMessage.textContent =
-        "Тестовая оплата подтверждена! Реальные деньги не списаны, UC не выданы.";
-      payButton.textContent = "Тестовая оплата завершена";
-    } else if (data.url) {
-      window.location.href = data.url; // страница оплаты ЮKassa
-    } else {
-      paymentMessage.textContent =
-        "Платёж обрабатывается или отменён. Обновите страницу позже. " +
-        "Если деньги не списаны, создайте новый заказ.";
-      payButton.textContent = buttonText;
-    }
-  } catch (error) {
-    paymentMessage.textContent = error.message;
-    payButton.disabled = false;
-    payButton.textContent = buttonText;
-  } finally {
-    paymentInProgress = false;
-  }
+  paymentMessage.textContent =
+    "Отправьте чек и номер заказа в поддержку. Мы проверим поступление.";
 });
 
 loadOrder();
