@@ -62,7 +62,12 @@ function renderOrders() {
     link.href = `/track.html?id=${encodeURIComponent(order.order_id)}`;
     link.textContent = "Отследить заявку";
 
-    row.append(title, id, link);
+    const paymentLink = document.createElement("a");
+    paymentLink.className = "button";
+    paymentLink.href = `/payment.html?order=${encodeURIComponent(order.order_id)}`;
+    paymentLink.textContent = "Тестовая оплата";
+
+    row.append(title, id, paymentLink, link);
     myOrdersElement.append(row);
   });
 }
@@ -110,20 +115,17 @@ function renderPackages() {
 
         const data = await response.json();
 
-        if (!response.ok || !data.success) {
-          throw new Error(data.error || "Не удалось создать заявку");
+        if (!response.ok || !data.success || !data.order) {
+          throw new Error(data.error || data.message || "Не удалось создать заявку");
         }
 
         saveOrder(data.order);
         renderOrders();
 
-        alert(`Тестовая заявка создана.\nНомер: ${data.order.order_id}`);
-
         location.href =
-          `/track.html?id=${encodeURIComponent(data.order.order_id)}`;
+          `/payment.html?order=${encodeURIComponent(data.order.order_id)}`;
       } catch (error) {
         alert(error.message);
-      } finally {
         button.disabled = false;
         button.textContent = "Создать тестовую заявку";
       }
