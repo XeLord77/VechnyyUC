@@ -32,6 +32,8 @@ const readOrders = () => {
   }
 };
 
+// КАТАЛОГ
+
 products.innerHTML = productsList.map((product, index) => `
   <article class="product">
     <div class="tag">PUBG MOBILE</div>
@@ -52,6 +54,16 @@ const saveAccountButton = document.getElementById("saveAccount");
 const accountMessage = document.getElementById("accountMessage");
 const profileHeading = document.getElementById("profileHeading");
 
+const checkPlayerIdButton =
+  document.getElementById("checkPlayerId");
+
+const playerIdStatus =
+  document.getElementById("playerIdStatus");
+
+function isValidPlayerId(playerId) {
+  return /^\d{5,20}$/.test(playerId);
+}
+
 function loadAccount() {
   playerNameInput.value =
     localStorage.getItem("vechnyyuc_name") || "";
@@ -67,6 +79,36 @@ function updateProfileHeading() {
   const name = playerNameInput.value.trim();
   profileHeading.textContent = name || "Мой профиль";
 }
+
+// ПРОВЕРКА PLAYER ID
+
+checkPlayerIdButton.addEventListener("click", () => {
+  const playerId = playerIdInput.value.trim();
+
+  playerIdStatus.textContent = "";
+
+  if (!playerId) {
+    playerIdStatus.textContent = "Сначала введи Player ID.";
+    return;
+  }
+
+  if (!isValidPlayerId(playerId)) {
+    playerIdStatus.textContent =
+      "Ошибка: ID должен содержать от 5 до 20 цифр.";
+    return;
+  }
+
+  playerIdStatus.textContent =
+    "✓ Формат ID корректный. Существование игрового аккаунта пока не подтверждено.";
+});
+
+// Если ID изменился, старый результат проверки больше не актуален.
+
+playerIdInput.addEventListener("input", () => {
+  playerIdStatus.textContent = "";
+});
+
+// ИСТОРИЯ ЗАЯВОК
 
 function renderAccountHistory() {
   const history = document.getElementById("accountHistory");
@@ -105,6 +147,8 @@ function renderAccountHistory() {
   });
 }
 
+// СОХРАНЕНИЕ ПРОФИЛЯ
+
 saveAccountButton.addEventListener("click", () => {
   const name = playerNameInput.value.trim();
   const playerId = playerIdInput.value.trim();
@@ -114,7 +158,7 @@ saveAccountButton.addEventListener("click", () => {
     return;
   }
 
-  if (!/^\d{5,20}$/.test(playerId)) {
+  if (!isValidPlayerId(playerId)) {
     accountMessage.textContent =
       "Player ID должен содержать от 5 до 20 цифр.";
     return;
@@ -124,7 +168,9 @@ saveAccountButton.addEventListener("click", () => {
   localStorage.setItem("vechnyyuc_player_id", playerId);
 
   updateProfileHeading();
-  accountMessage.textContent = "Профиль сохранён в этом браузере!";
+
+  accountMessage.textContent =
+    "Профиль сохранён в этом браузере!";
 });
 
 // СОЗДАНИЕ ТЕСТОВЫХ ЗАЯВОК
@@ -141,9 +187,9 @@ products.addEventListener("click", event => {
   const playerId =
     localStorage.getItem("vechnyyuc_player_id") || "";
 
-  if (!/^\d{5,20}$/.test(playerId)) {
+  if (!isValidPlayerId(playerId)) {
     accountMessage.textContent =
-      "Сначала добавь Player ID в личном кабинете.";
+      "Сначала добавь корректный Player ID в личном кабинете.";
 
     document.getElementById("account").scrollIntoView({
       behavior: "smooth"
@@ -161,7 +207,6 @@ products.addEventListener("click", event => {
     date: new Date().toLocaleString("ru-RU")
   });
 
-  // Храним только последние 30 демонстрационных заявок.
   localStorage.setItem(
     "vechnyyuc_demo_orders",
     JSON.stringify(orders.slice(-30))
@@ -170,6 +215,7 @@ products.addEventListener("click", event => {
   renderAccountHistory();
 
   button.textContent = "Заявка создана";
+
   accountMessage.textContent =
     "Тестовая заявка создана. Реальное пополнение не выполняется.";
 
@@ -179,4 +225,3 @@ products.addEventListener("click", event => {
 });
 
 loadAccount();
-
