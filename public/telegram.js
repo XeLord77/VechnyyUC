@@ -5,6 +5,9 @@
   const TOKEN_KEY = "vechnyyuc_telegram_link";
   const PANEL_ID = "vechnyyuc-telegram-panel";
 
+  let checking = false;
+  let connected = false;
+
   function findAccountHeading() {
     const account = document.getElementById("account") || document;
 
@@ -18,23 +21,23 @@
   }
 
   function createPanel() {
-    if (document.getElementById(PANEL_ID)) return;
+    if (document.getElementById(PANEL_ID) || connected) return;
 
     const panel = document.createElement("section");
     panel.id = PANEL_ID;
 
     panel.style.cssText = `
-      width: 100%;
-      box-sizing: border-box;
-      margin: 14px 0 20px;
-      padding: 18px;
-      border-radius: 16px;
-      border: 1px solid rgba(75,160,255,.55);
-      background: linear-gradient(120deg,#142c4d,#172033);
-      color: #fff;
-      box-shadow: 0 8px 25px rgba(0,0,0,.2);
-      position: relative;
-      z-index: 2;
+      width:100%;
+      box-sizing:border-box;
+      margin:14px 0 20px;
+      padding:18px;
+      border-radius:16px;
+      border:1px solid rgba(75,160,255,.55);
+      background:linear-gradient(120deg,#142c4d,#172033);
+      color:#fff;
+      box-shadow:0 8px 25px rgba(0,0,0,.2);
+      position:relative;
+      z-index:2;
     `;
 
     panel.innerHTML = `
@@ -101,13 +104,59 @@
     }
   }
 
+  function showSuccess() {
+    connected = true;
+
+    const panel = document.getElementById(PANEL_ID);
+
+    if (!panel) return;
+
+    panel.innerHTML = `
+      <div style="
+        display:flex;
+        align-items:center;
+        gap:12px;
+        padding:5px;
+      ">
+        <div style="
+          width:44px;
+          height:44px;
+          flex-shrink:0;
+          border-radius:50%;
+          background:#168b52;
+          display:grid;
+          place-items:center;
+          color:white;
+          font-size:25px;
+        ">✓</div>
+
+        <div>
+          <div style="font-size:18px;font-weight:800">
+            Подключение завершено!
+          </div>
+          <div style="font-size:13px;color:#c6d9f1;margin-top:4px">
+            Telegram успешно привязан к аккаунту.
+          </div>
+        </div>
+      </div>
+    `;
+
+    setTimeout(() => {
+      panel.remove();
+    }, 3000);
+  }
+
   async function checkConnection() {
+    if (checking || connected) return;
+
     const token = localStorage.getItem(TOKEN_KEY);
 
     if (!token) {
       createPanel();
       return;
     }
+
+    checking = true;
 
     try {
       const response = await fetch(
@@ -118,15 +167,17 @@
       const data = await response.json();
 
       if (data.success && data.linked) {
-        // Токен сохраняем: он нужен для привязки новых заказов.
-        document.getElementById(PANEL_ID)?.remove();
-        return;
+        showSuccess();
+      } else {
+        createPanel();
       }
 
-      createPanel();
     } catch (error) {
       console.error("Telegram connection check:", error);
       createPanel();
+
+    } finally {
+      checking = false;
     }
   }
 
@@ -151,15 +202,19 @@
       }
 
       localStorage.setItem(TOKEN_KEY, data.token);
+
+      showMessage("Открываем Telegram. Нажми Start.");
+
       window.location.href = data.link;
 
     } catch (error) {
       showMessage(error.message, "#ff9999");
+
       if (button) button.disabled = false;
     }
   }
 
-  // Передаём токен привязки серверу при создании заказа.
+  // Добавляем токен привязки при создании заказа.
   const originalFetch = window.fetch.bind(window);
 
   window.fetch = function(input, init = {}) {
@@ -178,6 +233,7 @@
 
           if (token) {
             body.telegramLinkToken = token;
+
             init = {
               ...init,
               body: JSON.stringify(body)
@@ -192,8 +248,12 @@
     return originalFetch(input, init);
   };
 
+  // Проверяем подключение после возвращения из Telegram.
   function start() {
     checkConnection();
+
+    // Проверяем статус подключения каждые 3 секунды.
+    setInterval(checkConnection, 3000);
   }
 
   if (document.readyState === "loading") {
