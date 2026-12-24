@@ -1,0 +1,393 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#090909">
+  <meta name="description" content="Поддержка VechnyyUC, FAQ, Telegram и авторские права.">
+
+  <title>Поддержка — VechnyyUC</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      padding: 20px 16px 40px;
+      min-height: 100vh;
+      background:
+        radial-gradient(ellipse at 50% 0%, #321014 0%, transparent 55%),
+        #090909;
+      color: #fff;
+      font-family: Arial, sans-serif;
+    }
+
+    a {
+      color: inherit;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 760px;
+      margin: auto;
+    }
+
+    .top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 35px;
+    }
+
+    .logo {
+      color: white;
+      font-size: 23px;
+      font-weight: 900;
+      text-decoration: none;
+      letter-spacing: 1px;
+    }
+
+    .logo span {
+      color: #ff303b;
+    }
+
+    .back {
+      padding: 10px 15px;
+      color: #fff;
+      background: #191919;
+      border: 1px solid #393939;
+      border-radius: 12px;
+      text-decoration: none;
+      font-size: 13px;
+    }
+
+    .hero {
+      text-align: center;
+      padding: 35px 15px;
+      margin-bottom: 28px;
+      background: linear-gradient(145deg, #211013, #111);
+      border: 1px solid #542126;
+      border-radius: 22px;
+      box-shadow: 0 10px 40px #0008;
+    }
+
+    .hero-icon {
+      font-size: 48px;
+      margin-bottom: 12px;
+    }
+
+    h1 {
+      font-size: clamp(29px, 8vw, 43px);
+      margin: 0 0 12px;
+      font-weight: 900;
+    }
+
+    h1 span,
+    h2 span {
+      color: #ff3945;
+    }
+
+    .hero p {
+      color: #aaa;
+      line-height: 1.6;
+      margin: 0;
+    }
+
+    .section-title {
+      margin: 32px 0 15px;
+      font-size: 22px;
+    }
+
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 13px;
+    }
+
+    .card {
+      min-width: 0;
+      padding: 20px 15px;
+      background: #151515;
+      border: 1px solid #303030;
+      border-radius: 17px;
+      transition: .25s ease;
+    }
+
+    .card:hover {
+      border-color: #ff3945;
+      transform: translateY(-3px);
+    }
+
+    .card-icon {
+      font-size: 30px;
+      margin-bottom: 12px;
+    }
+
+    .card h3 {
+      font-size: 17px;
+      margin: 0 0 8px;
+    }
+
+    .card p {
+      color: #aaa;
+      font-size: 13px;
+      line-height: 1.5;
+      min-height: 39px;
+      margin: 0 0 16px;
+    }
+
+    .button {
+      display: block;
+      width: 100%;
+      padding: 12px 10px;
+      text-align: center;
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 800;
+      color: white;
+      background: linear-gradient(135deg, #ff303b, #b80d1b);
+      border-radius: 11px;
+      transition: .2s ease;
+    }
+
+    .button:hover {
+      filter: brightness(1.15);
+    }
+
+    .faq-item {
+      margin-bottom: 10px;
+      overflow: hidden;
+      background: #151515;
+      border: 1px solid #303030;
+      border-radius: 13px;
+    }
+
+    .faq-item summary {
+      cursor: pointer;
+      padding: 17px;
+      font-weight: 700;
+      font-size: 14px;
+      list-style: none;
+    }
+
+    .faq-item summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .faq-item summary::after {
+      content: "+";
+      float: right;
+      color: #ff3945;
+      font-size: 20px;
+    }
+
+    .faq-item[open] summary::after {
+      content: "−";
+    }
+
+    .faq-answer {
+      padding: 0 17px 17px;
+      color: #aaa;
+      font-size: 13px;
+      line-height: 1.7;
+    }
+
+    .copyright {
+      padding: 20px;
+      background: #151515;
+      border: 1px solid #303030;
+      border-radius: 16px;
+      color: #aaa;
+      font-size: 13px;
+      line-height: 1.8;
+    }
+
+    .copyright strong {
+      color: #fff;
+    }
+
+    footer {
+      text-align: center;
+      margin-top: 35px;
+      padding: 20px 0;
+      color: #666;
+      font-size: 12px;
+      line-height: 1.7;
+    }
+
+    @media (max-width: 420px) {
+      .cards {
+        grid-template-columns: 1fr;
+      }
+
+      .card p {
+        min-height: 0;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      * {
+        scroll-behavior: auto !important;
+        transition: none !important;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+
+    <header class="top">
+      <a class="logo" href="/">VECHNYY<span>UC</span></a>
+      <a class="back" href="/">← На главную</a>
+    </header>
+
+    <section class="hero">
+      <div class="hero-icon">🎧</div>
+      <h1>ЦЕНТР <span>ПОДДЕРЖКИ</span></h1>
+      <p>
+        Добро пожаловать в поддержку VechnyyUC!
+        Здесь ты найдёшь контакты, ответы на вопросы
+        и информацию о проекте.
+      </p>
+    </section>
+
+    <h2 class="section-title">Связаться с нами</h2>
+
+    <section class="cards">
+
+      <article class="card">
+        <div class="card-icon">👨‍💻</div>
+        <h3>Личная поддержка</h3>
+        <p>Напиши напрямую автору проекта в Telegram.</p>
+        <a
+          class="button"
+          href="https://t.me/TERRORiST_MILF"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Написать автору
+        </a>
+      </article>
+
+      <article class="card">
+        <div class="card-icon">🤖</div>
+        <h3>Telegram-бот</h3>
+        <p>Перейди в нашего бота VechnyyUC.</p>
+        <a
+          class="button"
+          href="https://t.me/VechnyyUC_bot"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Открыть бота
+        </a>
+      </article>
+
+    </section>
+
+    <h2 class="section-title">Частые вопросы <span>FAQ</span></h2>
+
+    <section>
+
+      <details class="faq-item">
+        <summary>Что такое VechnyyUC?</summary>
+        <div class="faq-answer">
+          VechnyyUC — демонстрационный проект с каталогом
+          игровых пакетов и тестовой системой заявок.
+        </div>
+      </details>
+
+      <details class="faq-item">
+        <summary>Как создать заявку?</summary>
+        <div class="faq-answer">
+          Открой каталог, выбери демонстрационный пакет
+          и заполни необходимые поля. После этого появится
+          тестовая заявка.
+        </div>
+      </details>
+
+      <details class="faq-item">
+        <summary>Можно ли отследить заявку?</summary>
+        <div class="faq-answer">
+          Да. Используй раздел отслеживания на сайте
+          и номер своей заявки.
+        </div>
+      </details>
+
+      <details class="faq-item">
+        <summary>Списываются ли реальные деньги?</summary>
+        <div class="faq-answer">
+          Нет. Все платежи на сайте являются демонстрационными.
+          Реальные деньги не списываются, игровые UC не выдаются.
+        </div>
+      </details>
+
+      <details class="faq-item">
+        <summary>Что делать, если сайт не работает?</summary>
+        <div class="faq-answer">
+          Попробуй обновить страницу. Если проблема осталась,
+          напиши в личную поддержку и опиши ошибку.
+          Не отправляй пароли и платёжные данные.
+        </div>
+      </details>
+
+      <details class="faq-item">
+        <summary>Как связаться с поддержкой?</summary>
+        <div class="faq-answer">
+          Используй кнопку личной поддержки или перейди
+          в Telegram-бота выше.
+        </div>
+      </details>
+
+    </section>
+
+    <h2 class="section-title">Авторские права</h2>
+
+    <section class="copyright">
+      <strong>© 2026 VechnyyUC.</strong>
+      Все права на оригинальный дизайн, оформление,
+      тексты и программный код проекта принадлежат
+      соответствующим авторам.
+
+      <br><br>
+
+      Копирование и распространение оригинальных
+      материалов проекта без разрешения правообладателя
+      не допускается.
+
+      <br><br>
+
+      PUBG MOBILE и UC являются товарными знаками
+      соответствующих правообладателей.
+      VechnyyUC не является официальным партнёром,
+      представителем или частью KRAFTON.
+
+      <br><br>
+
+      <strong>Важно:</strong> сайт предназначен исключительно
+      для демонстрации. Реальные платежи и выдача игровой
+      валюты не осуществляются.
+    </section>
+
+    <footer>
+      VECHNYYUC · SUPPORT CENTER
+
+      <br>
+      © 2026 VechnyyUC
+
+      <br>
+      Неофициальный демонстрационный проект.
+    </footer>
+
+  </div>
+</body>
+</html>
