@@ -8,6 +8,7 @@ const params = new URLSearchParams(window.location.search);
 const orderId = params.get("order");
 
 let currentOrder = null;
+let paymentInProgress = false;
 
 const statusMessages = {
   demo_paid: "Тестовая оплата уже подтверждена.",
@@ -52,41 +53,55 @@ async function loadOrder() {
   }
 }
 
+function post(action) {
+  return fetch(
+    `/api/orders/${encodeURIComponent(orderId)}/${action}`,
+    { method: "POST" }
+  );
+}
+
 payButton.addEventListener("click", async () => {
-  if (!currentOrder) return;
+  if (!currentOrder || paymentInProgress) return;
+
+  if (!document.querySelector('input[name="paymentMethod"]:checked')) {
+    paymentMessage.textContent = "Выберите способ оплаты.";
+    return;
+  }
+
+  paymentInProgress = true;
   payButton.disabled = true;
-  paymentMessage.textContent = "Отправляем...";
+  const buttonText = payButton.textContent;
+  payButton.textContent = "Обработка...";
 
   try {
-    const response = await fetch(
-      `/api/orders/${encodeURIComponent(orderId)}/claim`,
-      { method: "POST" }
-    );
+    let response = await post("pay");
+    const demo = response.status === 503; // ЮKassa не настроена
+    if (demo) response = await post("demo-pay");
+
     const data = await response.json();
 
-    if (!response.ok) {
-      // 409: уведомление уже было отправлено раньше
-      if (response.status !== 409) payButton.disabled = false;
-      throw new Error(data.error);
+    if (!response.ok || !data.success) {
+      throw new Error(data.error || "Не удалось обработать платёж");
     }
 
-    paymentMessage.textContent =
-      "Спасибо! Мы проверим поступление. Отправьте чек в поддержку.";
+    if (demo) {
+      paymentMessage.textContent =
+        "Тестовая оплата подтверждена! Реальные деньги не списаны, UC не выданы.";
+      payButton.textContent = "Тестовая оплата завершена";
+    } else if (data.url) {
+      window.location.href = data.url; // страница оплаты ЮKassa
+    } else {
+      paymentMessage.textContent =
+        "Платёж обрабатывается или отменён. Обновите страницу позже. " +
+        "Если деньги не списаны, создайте новый заказ.";
+      payButton.textContent = buttonText;
+    }
   } catch (error) {
-    payButton.disabled = false;
-    if (/уже отправлено/.test(error.message)) payButton.disabled = true;
     paymentMessage.textContent = error.message;
-  }
-});
-
-const copyButton = document.getElementById("copyPhone");
-
-copyButton.addEventListener("click", async () => {
-  try {
-    await navigator.clipboard.writeText("89009659911");
-    copyButton.textContent = "Номер скопирован";
-  } catch {
-    copyButton.textContent = "Номер: 89009659911";
+    payButton.disabled = false;
+    payButton.textContent = buttonText;
+  } finally {
+    paymentInProgress = false;
   }
 });
 
