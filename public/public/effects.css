@@ -136,3 +136,92 @@ body::after {
     animation: none;
   }
 }
+
+/* ==================================
+   VECHNYYUC — ANIMATED RED BACKGROUND
+================================== */
+
+body {
+  background-color: #090909;
+}
+
+/* Движущиеся красные световые пятна */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+
+  background:
+    radial-gradient(
+      ellipse at 15% 25%,
+      rgba(180, 0, 25, 0.22),
+      transparent 45%
+    ),
+    radial-gradient(
+      ellipse at 85% 65%,
+      rgba(120, 0, 20, 0.20),
+      transparent 45%
+    ),
+    radial-gradient(
+      ellipse at 50% 100%,
+      rgba(220, 0, 35, 0.12),
+      transparent 50%
+    );
+
+  background-size: 180% 180%;
+  animation: redAtmosphere 14s ease-in-out infinite alternate;
+}
+
+/* Мягкие переливы */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+
+  background:
+    linear-gradient(
+      120deg,
+      transparent 30%,
+      rgba(255, 0, 35, 0.035) 50%,
+      transparent 70%
+    );
+
+  background-size: 200% 200%;
+  animation: redLight 10s linear infinite;
+}
+
+@keyframes redAtmosphere {
+  0% {
+    background-position: 0% 20%;
+  }
+
+  50% {
+    background-position: 100% 80%;
+  }
+
+  100% {
+    background-position: 20% 100%;
+  }
+}
+
+@keyframes redLight {
+  from {
+    background-position: 100% 50%;
+  }
+
+  to {
+    background-position: -100% 50%;
+  }
+}
+
+/* Уменьшение анимации по настройкам устройства */
+@media (prefers-reduced-motion: reduce) {
+  body::before,
+  body::after {
+    animation: none;
+  }
+}
