@@ -35,7 +35,7 @@ const ranks = [
 ];
 
 // ========================================
-// ХРАНЕНИЕ
+// ХРАНЕНИЕ ДАННЫХ
 // ========================================
 
 function getSavedOrders() {
@@ -95,7 +95,7 @@ function escapeHTML(value) {
 }
 
 // ========================================
-// УРОВНИ
+// СИСТЕМА УРОВНЕЙ
 // ========================================
 
 function getPlayerLevel(orderCount) {
@@ -112,7 +112,7 @@ function getPlayerLevel(orderCount) {
 }
 
 // ========================================
-// СТИЛИ
+// СТИЛИ PRO
 // ========================================
 
 function addProStyles() {
@@ -123,278 +123,278 @@ function addProStyles() {
 
   style.textContent = `
     .pro-dashboard {
-      display:grid;
-      gap:15px;
-      margin:20px 0;
-      min-width:0;
+      display: grid;
+      gap: 15px;
+      margin: 20px 0;
+      min-width: 0;
     }
 
     .pro-card {
-      padding:22px;
-      border-radius:20px;
-      border:1px solid rgba(255,55,65,.5);
+      padding: 22px;
+      border-radius: 20px;
+      border: 1px solid rgba(255,55,65,.5);
       background:
         radial-gradient(circle at 90% 10%,rgba(255,40,55,.23),transparent 40%),
         linear-gradient(140deg,#251014,#101010 75%);
-      box-shadow:0 10px 35px rgba(0,0,0,.3);
+      box-shadow: 0 10px 35px rgba(0,0,0,.3);
     }
 
     .pro-top {
-      display:flex;
-      align-items:center;
-      gap:15px;
+      display: flex;
+      align-items: center;
+      gap: 15px;
     }
 
     .pro-avatar {
-      width:65px;
-      height:65px;
-      flex-shrink:0;
-      display:grid;
-      place-items:center;
-      border-radius:19px;
-      background:linear-gradient(135deg,#ff4652,#8b101b);
-      color:white;
-      font-size:27px;
-      font-weight:900;
+      width: 65px;
+      height: 65px;
+      flex-shrink: 0;
+      display: grid;
+      place-items: center;
+      border-radius: 19px;
+      background: linear-gradient(135deg,#ff4652,#8b101b);
+      color: white;
+      font-size: 27px;
+      font-weight: 900;
     }
 
     .pro-name {
-      font-size:20px;
-      font-weight:900;
-      overflow-wrap:anywhere;
+      font-size: 20px;
+      font-weight: 900;
+      overflow-wrap: anywhere;
     }
 
     .pro-label {
-      display:inline-block;
-      margin-top:6px;
-      padding:5px 9px;
-      border-radius:7px;
-      background:#ff303b22;
-      border:1px solid #ff303b66;
-      color:#ff6972;
-      font-size:10px;
-      font-weight:900;
-      letter-spacing:1px;
+      display: inline-block;
+      margin-top: 6px;
+      padding: 5px 9px;
+      border-radius: 7px;
+      background: #ff303b22;
+      border: 1px solid #ff303b66;
+      color: #ff6972;
+      font-size: 10px;
+      font-weight: 900;
+      letter-spacing: 1px;
     }
 
     .pro-id {
-      margin-top:13px;
-      color:#aaa;
-      font-size:13px;
-      overflow-wrap:anywhere;
+      margin-top: 13px;
+      color: #aaa;
+      font-size: 13px;
+      overflow-wrap: anywhere;
     }
 
     .pro-id strong {
-      color:white;
+      color: white;
     }
 
     .pro-progress-heading {
-      display:flex;
-      justify-content:space-between;
-      gap:8px;
-      font-size:12px;
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
     }
 
     .pro-progress-track {
-      height:10px;
-      margin-top:9px;
-      overflow:hidden;
-      border-radius:20px;
-      background:#ffffff20;
+      height: 10px;
+      margin-top: 9px;
+      overflow: hidden;
+      border-radius: 20px;
+      background: #ffffff20;
     }
 
     .pro-progress-fill {
-      height:100%;
-      border-radius:20px;
-      background:linear-gradient(90deg,#ff303b,#ff8790);
-      transition:width .5s ease;
+      height: 100%;
+      border-radius: 20px;
+      background: linear-gradient(90deg,#ff303b,#ff8790);
+      transition: width .5s ease;
     }
 
     .pro-stats {
-      display:grid;
-      grid-template-columns:repeat(2,minmax(0,1fr));
-      gap:10px;
+      display: grid;
+      grid-template-columns: repeat(2,minmax(0,1fr));
+      gap: 10px;
     }
 
     .pro-stat {
-      padding:17px;
-      border-radius:15px;
-      background:#151515;
-      border:1px solid #303030;
+      padding: 17px;
+      border-radius: 15px;
+      background: #151515;
+      border: 1px solid #303030;
     }
 
     .pro-stat-value {
-      font-size:25px;
-      font-weight:900;
-      color:#ff4652;
+      font-size: 25px;
+      font-weight: 900;
+      color: #ff4652;
     }
 
     .pro-stat-label {
-      margin-top:5px;
-      color:#999;
-      font-size:12px;
+      margin-top: 5px;
+      color: #999;
+      font-size: 12px;
     }
 
     .pro-achievements {
-      padding:18px;
-      background:#151515;
-      border:1px solid #303030;
-      border-radius:16px;
-      min-width:0;
+      padding: 18px;
+      background: #151515;
+      border: 1px solid #303030;
+      border-radius: 16px;
+      min-width: 0;
     }
 
     .pro-achievements h3 {
-      margin:0 0 15px;
+      margin: 0 0 15px;
     }
 
     .achievement-list {
-      display:grid;
-      grid-template-columns:repeat(2,minmax(0,1fr));
-      gap:10px;
+      display: grid;
+      grid-template-columns: repeat(2,minmax(0,1fr));
+      gap: 10px;
     }
 
     .achievement {
-      min-width:0;
-      padding:13px 10px;
-      background:#202020;
-      border-radius:12px;
-      border:1px solid #353535;
-      font-size:12px;
-      overflow-wrap:anywhere;
+      min-width: 0;
+      padding: 13px 10px;
+      background: #202020;
+      border-radius: 12px;
+      border: 1px solid #353535;
+      font-size: 12px;
+      overflow-wrap: anywhere;
     }
 
     .achievement.locked {
-      opacity:.4;
-      filter:grayscale(1);
+      opacity: .4;
+      filter: grayscale(1);
     }
 
     .achievement-icon {
-      display:block;
-      font-size:24px;
-      margin-bottom:7px;
+      display: block;
+      font-size: 24px;
+      margin-bottom: 7px;
     }
 
     .achievement div {
-      margin-top:5px;
-      color:#aaa;
+      margin-top: 5px;
+      color: #aaa;
     }
 
     .pro-registration {
-      color:#999;
-      font-size:12px;
-      text-align:center;
+      color: #999;
+      font-size: 12px;
+      text-align: center;
     }
 
     .order-row {
-      margin:12px 0;
-      padding:15px;
-      background:#171717;
-      border:1px solid #333;
-      border-radius:14px;
-      overflow-wrap:anywhere;
+      margin: 12px 0;
+      padding: 15px;
+      background: #171717;
+      border: 1px solid #333;
+      border-radius: 14px;
+      overflow-wrap: anywhere;
     }
 
     .order-row .button {
-      display:block;
-      width:100%;
-      margin-top:9px;
-      text-align:center;
+      display: block;
+      width: 100%;
+      margin-top: 9px;
+      text-align: center;
     }
 
     .levels-feed {
-      display:none;
-      margin-top:15px;
-      max-height:430px;
-      overflow-y:auto;
-      padding:5px;
-      border-radius:14px;
-      background:#101010;
-      overscroll-behavior:contain;
+      display: none;
+      margin-top: 15px;
+      max-height: 430px;
+      overflow-y: auto;
+      padding: 5px;
+      border-radius: 14px;
+      background: #101010;
+      overscroll-behavior: contain;
     }
 
     .levels-feed.open {
-      display:block;
+      display: block;
     }
 
     .level-feed-item {
-      display:flex;
-      align-items:center;
-      gap:12px;
-      padding:13px;
-      margin-bottom:8px;
-      border-radius:12px;
-      background:#202020;
-      border:1px solid #383838;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 13px;
+      margin-bottom: 8px;
+      border-radius: 12px;
+      background: #202020;
+      border: 1px solid #383838;
     }
 
     .level-feed-icon {
-      width:42px;
-      height:42px;
-      flex-shrink:0;
-      display:grid;
-      place-items:center;
-      border-radius:12px;
-      background:#333;
-      font-size:22px;
+      width: 42px;
+      height: 42px;
+      flex-shrink: 0;
+      display: grid;
+      place-items: center;
+      border-radius: 12px;
+      background: #333;
+      font-size: 22px;
     }
 
     .level-feed-info {
-      display:flex;
-      flex-direction:column;
-      gap:4px;
-      min-width:0;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
     }
 
     .level-feed-info span {
-      color:#ff6570;
-      font-size:12px;
+      color: #ff6570;
+      font-size: 12px;
     }
 
     .level-feed-info small {
-      color:#999;
-      font-size:11px;
+      color: #999;
+      font-size: 11px;
     }
 
     .level-feed-status {
-      margin-left:auto;
-      font-size:11px;
-      color:#aaa;
-      text-align:right;
+      margin-left: auto;
+      font-size: 11px;
+      color: #aaa;
+      text-align: right;
     }
 
     .level-locked {
-      opacity:.45;
+      opacity: .45;
     }
 
     .level-current {
-      border-color:#ff4652;
-      background:#35171b;
+      border-color: #ff4652;
+      background: #35171b;
     }
 
     .level-current .level-feed-icon {
-      background:#a51f2b;
+      background: #a51f2b;
     }
 
     .levels-toggle {
-      width:100%;
-      padding:13px;
-      margin-top:12px;
-      border:1px solid #ff4652;
-      border-radius:12px;
-      background:#251014;
-      color:white;
-      font-weight:800;
-      cursor:pointer;
+      width: 100%;
+      padding: 13px;
+      margin-top: 12px;
+      border: 1px solid #ff4652;
+      border-radius: 12px;
+      background: #251014;
+      color: white;
+      font-weight: 800;
+      cursor: pointer;
     }
 
     .levels-toggle:active {
-      transform:scale(.98);
+      transform: scale(.98);
     }
 
     @media(max-width:360px) {
-      .pro-card { padding:16px; }
-      .pro-name { font-size:17px; }
-      .achievement-list { grid-template-columns:1fr; }
+      .pro-card { padding: 16px; }
+      .pro-name { font-size: 17px; }
+      .achievement-list { grid-template-columns: 1fr; }
     }
   `;
 
@@ -402,7 +402,7 @@ function addProStyles() {
 }
 
 // ========================================
-// PRO-КАБИНЕТ И ЛЕНТА 100 УРОВНЕЙ
+// PRO-КАБИНЕТ
 // ========================================
 
 function renderProDashboard() {
@@ -418,10 +418,10 @@ function renderProDashboard() {
     dashboard.id = "proDashboard";
     dashboard.className = "pro-dashboard";
 
-    const panel = accountSection.querySelector(".panel");
+    const ordersBlock = document.getElementById("myOrders");
 
-    if (panel) {
-      panel.prepend(dashboard);
+    if (ordersBlock) {
+      ordersBlock.after(dashboard);
     } else {
       accountSection.append(dashboard);
     }
@@ -441,23 +441,21 @@ function renderProDashboard() {
     .join("") || "V";
 
   const orderCount = orders.length;
-  const { level, rank, progress, remaining } =
-    getPlayerLevel(orderCount);
-
+  const { level, rank, progress, remaining } = getPlayerLevel(orderCount);
   const registrationDate = getRegistrationDate();
 
   const achievements = [
-    { icon:"👋", name:"Первый визит", unlocked:true },
-    { icon:"📝", name:"Первая заявка", unlocked:orderCount >= 1 },
-    { icon:"🔥", name:"Пять заявок", unlocked:orderCount >= 5 },
-    { icon:"💎", name:"Двадцать заявок", unlocked:orderCount >= 20 },
-    { icon:"👑", name:"Пятьдесят заявок", unlocked:orderCount >= 50 },
-    { icon:"🏆", name:"Сто заявок", unlocked:orderCount >= 100 },
-    { icon:"🐉", name:"Двести заявок", unlocked:orderCount >= 200 },
-    { icon:"♾️", name:"Вечный", unlocked:level >= 100 }
+    { icon: "👋", name: "Первый визит", unlocked: true },
+    { icon: "📝", name: "Первая заявка", unlocked: orderCount >= 1 },
+    { icon: "🔥", name: "Пять заявок", unlocked: orderCount >= 5 },
+    { icon: "💎", name: "Двадцать заявок", unlocked: orderCount >= 20 },
+    { icon: "👑", name: "Пятьдесят заявок", unlocked: orderCount >= 50 },
+    { icon: "🏆", name: "Сто заявок", unlocked: orderCount >= 100 },
+    { icon: "🐉", name: "Двести заявок", unlocked: orderCount >= 200 },
+    { icon: "♾️", name: "Вечный", unlocked: level >= 100 }
   ];
 
-  const levelsHTML = Array.from({ length:100 }, (_, index) => {
+  const levelsHTML = Array.from({ length: 100 }, (_, index) => {
     const number = index + 1;
     const itemRank = ranks[Math.floor(index / 10)];
     const unlocked = number <= level;
