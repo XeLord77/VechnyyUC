@@ -21,59 +21,162 @@ const productsList = [
 
 const products = document.getElementById("products");
 
+const readOrders = () => {
+  try {
+    const orders = JSON.parse(
+      localStorage.getItem("vechnyyuc_demo_orders") || "[]"
+    );
+    return Array.isArray(orders) ? orders : [];
+  } catch {
+    return [];
+  }
+};
+
 products.innerHTML = productsList.map((product, index) => `
   <article class="product">
     <div class="tag">PUBG MOBILE</div>
     <div class="uc">${product.uc.toLocaleString("ru-RU")} UC</div>
-    <p>Пакет UC</p>
+    <p>Демонстрационный пакет UC</p>
     <div class="price">${product.price.toLocaleString("ru-RU")} ₽</div>
-    <button class="buy-button" data-index="${index}">
-      Тестировать
+    <button class="buy-button" type="button" data-index="${index}">
+      Тестовая заявка
     </button>
-    <div class="order-form" id="order-${index}" hidden>
-      <label for="player-${index}">Твой Player ID</label>
-      <input
-        id="player-${index}"
-        type="text"
-        inputmode="numeric"
-        maxlength="20"
-        placeholder="Введи игровой ID"
-      >
-      <button class="confirm-button" type="button">
-        Проверить ID
-      </button>
-      <p class="order-result" aria-live="polite"></p>
-    </div>
   </article>
 `).join("");
 
-products.addEventListener("click", (event) => {
-  const buyButton = event.target.closest(".buy-button");
+// ЛИЧНЫЙ КАБИНЕТ
 
-  if (buyButton) {
-    const form = document.getElementById(
-      `order-${buyButton.dataset.index}`
-    );
+const playerNameInput = document.getElementById("playerName");
+const playerIdInput = document.getElementById("accountPlayerId");
+const saveAccountButton = document.getElementById("saveAccount");
+const accountMessage = document.getElementById("accountMessage");
+const profileHeading = document.getElementById("profileHeading");
 
-    form.hidden = !form.hidden;
+function loadAccount() {
+  playerNameInput.value =
+    localStorage.getItem("vechnyyuc_name") || "";
+
+  playerIdInput.value =
+    localStorage.getItem("vechnyyuc_player_id") || "";
+
+  updateProfileHeading();
+  renderAccountHistory();
+}
+
+function updateProfileHeading() {
+  const name = playerNameInput.value.trim();
+  profileHeading.textContent = name || "Мой профиль";
+}
+
+function renderAccountHistory() {
+  const history = document.getElementById("accountHistory");
+  const orders = readOrders();
+
+  document.getElementById("accountOrders").textContent = orders.length;
+  history.replaceChildren();
+
+  if (orders.length === 0) {
+    const empty = document.createElement("p");
+    empty.className = "muted";
+    empty.textContent = "Пока тестовых заявок нет.";
+    history.appendChild(empty);
     return;
   }
 
-  const confirmButton = event.target.closest(".confirm-button");
+  orders.slice().reverse().forEach(order => {
+    const item = document.createElement("div");
+    item.className = "account-history-item";
 
-  if (confirmButton) {
-    const form = confirmButton.closest(".order-form");
-    const input = form.querySelector("input");
-    const result = form.querySelector(".order-result");
-    const playerId = input.value.trim();
+    const title = document.createElement("strong");
+    title.textContent =
+      Number(order.uc).toLocaleString("ru-RU") + " UC";
 
-    if (!/^\d+$/.test(playerId)) {
-      result.textContent = "Введи числовой Player ID.";
-      return;
-    }
+    const status = document.createElement("p");
+    status.textContent = "Статус: тестовая заявка";
 
-    result.textContent =
-      "Тест пройден! ID введён, но не отправлен на сервер. " +
-      "Реальное пополнение UC пока не подключено.";
+    const id = document.createElement("p");
+    id.textContent = "Player ID: " + order.playerId;
+
+    const date = document.createElement("p");
+    date.textContent = "Дата: " + order.date;
+
+    item.append(title, status, id, date);
+    history.appendChild(item);
+  });
+}
+
+saveAccountButton.addEventListener("click", () => {
+  const name = playerNameInput.value.trim();
+  const playerId = playerIdInput.value.trim();
+
+  if (!name) {
+    accountMessage.textContent = "Введи имя игрока.";
+    return;
   }
+
+  if (!/^\d{5,20}$/.test(playerId)) {
+    accountMessage.textContent =
+      "Player ID должен содержать от 5 до 20 цифр.";
+    return;
+  }
+
+  localStorage.setItem("vechnyyuc_name", name);
+  localStorage.setItem("vechnyyuc_player_id", playerId);
+
+  updateProfileHeading();
+  accountMessage.textContent = "Профиль сохранён в этом браузере!";
 });
+
+// СОЗДАНИЕ ТЕСТОВЫХ ЗАЯВОК
+
+products.addEventListener("click", event => {
+  const button = event.target.closest(".buy-button");
+
+  if (!button) return;
+
+  const product = productsList[Number(button.dataset.index)];
+
+  if (!product) return;
+
+  const playerId =
+    localStorage.getItem("vechnyyuc_player_id") || "";
+
+  if (!/^\d{5,20}$/.test(playerId)) {
+    accountMessage.textContent =
+      "Сначала добавь Player ID в личном кабинете.";
+
+    document.getElementById("account").scrollIntoView({
+      behavior: "smooth"
+    });
+
+    playerIdInput.focus();
+    return;
+  }
+
+  const orders = readOrders();
+
+  orders.push({
+    uc: product.uc,
+    playerId,
+    date: new Date().toLocaleString("ru-RU")
+  });
+
+  // Храним только последние 30 демонстрационных заявок.
+  localStorage.setItem(
+    "vechnyyuc_demo_orders",
+    JSON.stringify(orders.slice(-30))
+  );
+
+  renderAccountHistory();
+
+  button.textContent = "Заявка создана";
+  accountMessage.textContent =
+    "Тестовая заявка создана. Реальное пополнение не выполняется.";
+
+  document.getElementById("account").scrollIntoView({
+    behavior: "smooth"
+  });
+});
+
+loadAccount();
+
