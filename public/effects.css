@@ -1,32 +1,17 @@
 
-/* =====================================
-   VECHNYYUC — VISUAL EFFECTS
-   ===================================== */
+/* VECHNYYUC VISUAL EFFECTS */
 
 :root {
   --effect-red: #ed3434;
   --effect-glow: rgba(237, 52, 52, .35);
 }
 
-/* Плавная прокрутка */
 html {
   scroll-behavior: smooth;
 }
 
-/* Появление страницы */
 body {
-  animation: pageAppear .65s ease both;
-}
-
-@keyframes pageAppear {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+  -webkit-tap-highlight-color: transparent;
 }
 
 /* Кнопки */
@@ -36,14 +21,13 @@ a.button {
   transition:
     transform .2s ease,
     box-shadow .25s ease,
-    background .25s ease,
-    border-color .25s ease;
+    background .25s ease;
 }
 
 button:hover,
 .button:hover,
 a.button:hover {
-  box-shadow: 0 0 18px var(--effect-glow);
+  box-shadow: 0 0 20px var(--effect-glow);
   transform: translateY(-2px);
 }
 
@@ -58,7 +42,8 @@ a.button:active {
 .package-card,
 .product-card,
 .package,
-.order-card {
+.order-card,
+.panel {
   transition:
     transform .25s ease,
     border-color .25s ease,
@@ -72,10 +57,10 @@ a.button:active {
 .order-card:hover {
   transform: translateY(-4px);
   border-color: var(--effect-red);
-  box-shadow: 0 9px 28px rgba(237, 52, 52, .12);
+  box-shadow: 0 9px 28px rgba(237, 52, 52, .13);
 }
 
-/* Красивые поля */
+/* Поля ввода */
 input,
 textarea,
 select {
@@ -90,37 +75,19 @@ select:focus {
   box-shadow: 0 0 0 3px rgba(237, 52, 52, .12);
 }
 
-/* Заголовки */
-h1 {
-  animation: titleAppear .7s ease both;
-}
-
-@keyframes titleAppear {
-  from {
-    opacity: 0;
-    transform: translateY(15px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-/* Красное свечение */
-.logo,
-.site-logo {
+/* Логотип */
+.logo {
   transition: text-shadow .25s ease;
 }
 
-.logo:hover,
-.site-logo:hover {
+.logo:hover {
   text-shadow: 0 0 16px var(--effect-red);
 }
 
-/* Плавное появление элементов */
+/* Появление элементов при прокрутке */
 .reveal {
   opacity: 0;
-  transform: translateY(20px);
+  transform: translateY(18px);
   transition:
     opacity .6s ease,
     transform .6s ease;
@@ -131,7 +98,7 @@ h1 {
   transform: translateY(0);
 }
 
-/* Загрузка */
+/* Загрузочный экран */
 #vuc-loader {
   position: fixed;
   inset: 0;
@@ -140,7 +107,8 @@ h1 {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 18px;
+  gap: 16px;
+  padding: 20px;
   background: #090909;
   transition: opacity .4s ease, visibility .4s ease;
 }
@@ -155,12 +123,18 @@ h1 {
   color: #ed3434;
   font-size: 30px;
   font-weight: 900;
-  letter-spacing: 1px;
+  letter-spacing: 2px;
   animation: loaderPulse 1.3s ease-in-out infinite;
 }
 
+.vuc-loader-text {
+  margin: 0;
+  color: #888;
+  font-size: 13px;
+}
+
 .vuc-loader-line {
-  width: 130px;
+  width: 140px;
   height: 4px;
   overflow: hidden;
   border-radius: 20px;
@@ -189,35 +163,71 @@ h1 {
   to { transform: translateX(250%); }
 }
 
-/* Ссылка при нажатии */
-a {
-  -webkit-tap-highlight-color: transparent;
+/* Плавное появление заголовка */
+.hero-content {
+  animation: heroAppear .7s ease both;
 }
 
-/* Уважение системных настроек */
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    scroll-behavior: auto !important;
-    animation-duration: .01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: .01ms !important;
+.hero-art {
+  animation: artAppear .9s ease both;
+}
+
+@keyframes heroAppear {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
 }
 
-/* Мобильная версия */
+@keyframes artAppear {
+  from {
+    opacity: 0;
+    transform: scale(.85);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* Мобильные устройства */
 @media (max-width: 600px) {
   button:hover,
   .button:hover,
   .card:hover,
   .package-card:hover,
-  .product-card:hover {
+  .product-card:hover,
+  .package:hover,
+  .order-card:hover {
     transform: none;
     box-shadow: none;
   }
 
   #vuc-loader {
     padding-bottom: env(safe-area-inset-bottom);
+  }
+}
+
+/* Учитываем настройки уменьшения анимации */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+
+  .reveal {
+    opacity: 1;
+    transform: none;
   }
 }
