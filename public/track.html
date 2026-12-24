@@ -1,27 +1,39 @@
+
 <!doctype html>
 <html lang="ru">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#090909">
+  <meta name="color-scheme" content="dark">
   <title>Отслеживание — VechnyyUC</title>
-  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/style.css?v=5">
 </head>
 <body>
 <header class="topbar">
   <a class="logo" href="/">VECHNYY<span>UC</span></a>
-  <nav><a href="/">Главная</a><a href="/#catalog">Каталог</a></nav>
+  <nav>
+    <a href="/">Главная</a>
+    <a href="/#catalog">Каталог</a>
+  </nav>
 </header>
 
 <main class="wrap section">
   <p class="eyebrow">ORDER TRACKING</p>
   <h1>Отслеживание заявки</h1>
+
   <div class="panel">
     <label for="orderId">Номер тестовой заявки</label>
     <input id="orderId" placeholder="Вставь номер заявки">
-    <button class="button" id="checkOrder">Проверить</button>
-    <p id="message" class="message" role="status"></p>
+
+    <button class="button" id="checkOrder" type="button">
+      Проверить заявку
+    </button>
+
+    <p id="message" class="message" role="status" aria-live="polite"></p>
     <div id="result"></div>
   </div>
+
   <p><a href="/">← Вернуться на главную</a></p>
 </main>
 
@@ -31,8 +43,7 @@ const message = document.getElementById("message");
 const result = document.getElementById("result");
 const button = document.getElementById("checkOrder");
 
-const params = new URLSearchParams(location.search);
-input.value = params.get("id") || "";
+input.value = new URLSearchParams(location.search).get("id") || "";
 
 function showOrder(order) {
   result.replaceChildren();
@@ -43,14 +54,15 @@ function showOrder(order) {
     ["Пакет", `${order.uc} UC`],
     ["Демонстрационная цена", `${order.price} ₽`],
     ["Статус", "Ожидает обработки (демо)"],
-    ["Создана", new Date(order.created_at).toLocaleString("ru-RU")]
+    ["Дата создания", new Date(order.created_at).toLocaleString("ru-RU")]
   ];
 
   fields.forEach(([label, value]) => {
     const row = document.createElement("p");
     const strong = document.createElement("strong");
-    strong.textContent = `${label}: `;
-    row.append(strong, document.createTextNode(value));
+
+    strong.textContent = label + ": ";
+    row.append(strong, document.createTextNode(String(value)));
     result.append(row);
   });
 
@@ -58,13 +70,13 @@ function showOrder(order) {
   note.className = "notice";
   note.textContent =
     "Это тестовая заявка. Реальная оплата и начисление UC не выполняются.";
+
   result.append(note);
 }
 
 async function checkOrder() {
   const id = input.value.trim();
 
-  message.textContent = "";
   result.replaceChildren();
 
   if (!id) {
