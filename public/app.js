@@ -1,6 +1,5 @@
 
 document.addEventListener("DOMContentLoaded", function () {
-
   const productsList = [
     { uc: 60, price: 80 },
     { uc: 120, price: 160 },
@@ -32,10 +31,10 @@ document.addEventListener("DOMContentLoaded", function () {
   const accountMessage = $("accountMessage");
   const profileHeading = $("profileHeading");
 
-  // Проверка наличия элементов
   if (
     !products || !playerNameInput || !playerIdInput ||
-    !checkButton || !playerIdStatus || !saveButton
+    !checkButton || !playerIdStatus || !saveButton ||
+    !accountMessage || !profileHeading
   ) {
     console.error("VechnyyUC: не найдены элементы страницы.");
     return;
@@ -52,6 +51,13 @@ document.addEventListener("DOMContentLoaded", function () {
     }
   }
 
+  function saveOrders(orders) {
+    localStorage.setItem(
+      "vechnyyuc_demo_orders",
+      JSON.stringify(orders.slice(-30))
+    );
+  }
+
   function isValidPlayerId(id) {
     return /^\d{5,20}$/.test(id);
   }
@@ -64,7 +70,7 @@ document.addEventListener("DOMContentLoaded", function () {
       <p>Демонстрационный пакет UC</p>
       <div class="price">${product.price.toLocaleString("ru-RU")} ₽</div>
       <button class="buy-button" type="button" data-index="${index}">
-        Тестовая заявка
+        Создать тестовый заказ
       </button>
     </article>
   `).join("");
@@ -86,15 +92,14 @@ document.addEventListener("DOMContentLoaded", function () {
     renderAccountHistory();
   }
 
-  // ПРОВЕРКА ID
+  // ПРОВЕРКА ФОРМАТА PLAYER ID
   checkButton.addEventListener("click", function (event) {
     event.preventDefault();
 
     const playerId = playerIdInput.value.trim();
 
     if (!playerId) {
-      playerIdStatus.textContent =
-        "❌ Сначала введи игровой ID.";
+      playerIdStatus.textContent = "❌ Сначала введи игровой ID.";
       return;
     }
 
@@ -105,7 +110,7 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     playerIdStatus.textContent =
-      "✅ Формат ID корректный. Существование аккаунта PUBG пока не подтверждено.";
+      "✅ Формат ID корректный. Аккаунт пока не проверен.";
   });
 
   playerIdInput.addEventListener("input", function () {
@@ -134,12 +139,10 @@ document.addEventListener("DOMContentLoaded", function () {
     localStorage.setItem("vechnyyuc_player_id", playerId);
 
     updateProfileHeading();
-
-    accountMessage.textContent =
-      "Профиль сохранён в этом браузере!";
+    accountMessage.textContent = "Профиль сохранён в этом браузере.";
   });
 
-  // ИСТОРИЯ ЗАЯВОК
+  // ИСТОРИЯ ЗАКАЗОВ
   function renderAccountHistory() {
     const history = $("accountHistory");
     const orders = readOrders();
@@ -150,7 +153,7 @@ document.addEventListener("DOMContentLoaded", function () {
     if (orders.length === 0) {
       const empty = document.createElement("p");
       empty.className = "muted";
-      empty.textContent = "Пока тестовых заявок нет.";
+      empty.textContent = "Пока тестовых заказов нет.";
       history.appendChild(empty);
       return;
     }
@@ -164,27 +167,25 @@ document.addEventListener("DOMContentLoaded", function () {
         Number(order.uc).toLocaleString("ru-RU") + " UC";
 
       const status = document.createElement("p");
-      status.textContent = "Статус: тестовая заявка";
+      status.textContent = "Статус: " + (order.status || "demo_pending");
 
-      const id = document.createElement("p");
-      id.textContent = "Player ID: " + order.playerId;
+      const number = document.createElement("p");
+      number.textContent = "Номер заказа: " + (order.orderId || "—");
 
       const date = document.createElement("p");
-      date.textContent = "Дата: " + order.date;
+      date.textContent = "Дата: " + (order.date || "—");
 
-      item.append(title, status, id, date);
+      item.append(title, status, number, date);
       history.appendChild(item);
     });
   }
 
-  // ТЕСТОВЫЕ ЗАЯВКИ
-  products.addEventListener("click", function (event) {
+  // СОЗДАНИЕ ЗАКАЗА НА СЕРВЕРЕ
+  products.addEventListener("click", async function (event) {
     const button = event.target.closest(".buy-button");
-
     if (!button) return;
 
     const product = productsList[Number(button.dataset.index)];
-
     if (!product) return;
 
     const playerId =
@@ -203,33 +204,62 @@ document.addEventListener("DOMContentLoaded", function () {
       return;
     }
 
-    const orders = readOrders();
+    button.disabled = true;
+    button.textContent = "Создаём заказ...";
 
-    orders.push({
-      uc: product.uc,
-      playerId,
-      date: new Date().toLocaleString("ru-RU")
-    });
+    try {
+      const response = await fetch("/api/orders", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          playerId: playerId,
+          uc: product.uc
+        })
+      });
 
-    localStorage.setItem(
-      "vechnyyuc_demo_orders",
-      JSON.stringify(orders.slice(-30))
-    );
+      const result = await response.json();
 
-    renderAccountHistory();
+      if (!response.ok || !result.success) {
+        throw new Error(result.error || "Не удалось создать заказ");
+      }
 
-    button.textContent = "Заявка создана";
+      const order = result.order;
+      const orders = readOrders();
 
-    accountMessage.textContent =
-      "Тестовая заявка создана. Реальное пополнение не выполняется.";
+      orders.push({
+        orderId: order.orderId,
+        uc: order.uc,
+        status: order.status,
+        date: new Date(order.createdAt).toLocaleString("ru-RU")
+      });
 
-    $("account").scrollIntoView({
-      behavior: "smooth",
-      block: "start"
-    });
+      saveOrders(orders);
+      renderAccountHistory();
+
+      button.textContent = "Заказ создан";
+
+      accountMessage.textContent =
+        "Тестовый заказ №" + order.orderId +
+        " создан. Оплата и пополнение UC не выполняются.";
+
+      $("account").scrollIntoView({
+        behavior: "smooth",
+        block: "start"
+      });
+
+    } catch (error) {
+      console.error("VechnyyUC order error:", error);
+
+      button.textContent = "Повторить заказ";
+      accountMessage.textContent =
+        "Не удалось создать заказ. Попробуй ещё раз.";
+    } finally {
+      button.disabled = false;
+    }
   });
 
-  // ЗАГРУЗКА
   loadAccount();
 
   console.log("VechnyyUC: приложение загружено.");
