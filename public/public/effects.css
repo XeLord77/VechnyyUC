@@ -73,3 +73,66 @@ body {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* =================================
+   VECHNYYUC — FALLING SNOW
+================================= */
+
+body {
+  position: relative;
+  isolation: isolate;
+}
+
+body::before,
+body::after {
+  content: "";
+  position: fixed;
+  inset: -100% 0 0;
+  width: 100%;
+  height: 300%;
+  pointer-events: none;
+  z-index: 999;
+  background-repeat: repeat;
+  will-change: transform;
+}
+
+/* Мелкие снежинки */
+body::before {
+  opacity: 0.55;
+  background-image:
+    radial-gradient(3px 3px at 20px 30px, #fff 98%, transparent),
+    radial-gradient(2px 2px at 80px 120px, #fff 98%, transparent),
+    radial-gradient(3px 3px at 160px 70px, #fff 98%, transparent),
+    radial-gradient(2px 2px at 220px 180px, #fff 98%, transparent),
+    radial-gradient(3px 3px at 300px 40px, #fff 98%, transparent);
+  background-size: 350px 250px;
+  animation: snowFall 16s linear infinite;
+}
+
+/* Крупные снежинки */
+body::after {
+  opacity: 0.35;
+  background-image:
+    radial-gradient(4px 4px at 40px 80px, #fff 98%, transparent),
+    radial-gradient(4px 4px at 130px 160px, #fff 98%, transparent),
+    radial-gradient(3px 3px at 250px 100px, #fff 98%, transparent);
+  background-size: 400px 300px;
+  animation: snowFall 25s linear infinite;
+}
+
+@keyframes snowFall {
+  from {
+    transform: translate3d(0, -30%, 0);
+  }
+  to {
+    transform: translate3d(35px, 30%, 0);
+  }
+}
+
+/* На слабых устройствах уменьшаем нагрузку */
+@media (prefers-reduced-motion: reduce) {
+  body::before,
+  body::after {
+    animation: none;
+  }
+}
