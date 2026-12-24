@@ -1,3 +1,4 @@
+
 const productsElement = document.getElementById("products");
 const profileMessage = document.getElementById("profileMessage");
 const myOrdersElement = document.getElementById("myOrders");
@@ -39,12 +40,12 @@ function saveOrder(order) {
 function renderOrders() {
   const orders = getSavedOrders();
 
+  myOrdersElement.replaceChildren();
+
   if (!orders.length) {
     myOrdersElement.textContent = "Пока заявок нет.";
     return;
   }
-
-  myOrdersElement.replaceChildren();
 
   orders.forEach(order => {
     const row = document.createElement("div");
@@ -57,6 +58,7 @@ function renderOrders() {
     id.textContent = `Номер: ${order.order_id}`;
 
     const link = document.createElement("a");
+    link.className = "button";
     link.href = `/track.html?id=${encodeURIComponent(order.order_id)}`;
     link.textContent = "Отследить заявку";
 
@@ -83,6 +85,7 @@ function renderPackages() {
     note.textContent = "Демонстрационный пакет";
 
     const button = document.createElement("button");
+    button.type = "button";
     button.className = "button";
     button.textContent = "Создать тестовую заявку";
 
@@ -114,9 +117,7 @@ function renderPackages() {
         saveOrder(data.order);
         renderOrders();
 
-        alert(
-          `Тестовая заявка создана.\nНомер: ${data.order.order_id}`
-        );
+        alert(`Тестовая заявка создана.\nНомер: ${data.order.order_id}`);
 
         location.href =
           `/track.html?id=${encodeURIComponent(data.order.order_id)}`;
@@ -138,16 +139,24 @@ document.getElementById("saveProfile").addEventListener("click", () => {
   const playerId = document.getElementById("playerId").value.trim();
 
   if (playerId && !/^\d{5,20}$/.test(playerId)) {
-    profileMessage.textContent = "Player ID должен содержать от 5 до 20 цифр.";
+    profileMessage.textContent =
+      "Player ID должен содержать от 5 до 20 цифр.";
     return;
   }
 
-  localStorage.setItem("vechnyyuc_profile", JSON.stringify({ name, playerId }));
+  localStorage.setItem(
+    "vechnyyuc_profile",
+    JSON.stringify({ name, playerId })
+  );
+
   profileMessage.textContent = "Профиль сохранён на этом устройстве.";
 });
 
 try {
-  const profile = JSON.parse(localStorage.getItem("vechnyyuc_profile") || "{}");
+  const profile = JSON.parse(
+    localStorage.getItem("vechnyyuc_profile") || "{}"
+  );
+
   document.getElementById("playerName").value = profile.name || "";
   document.getElementById("playerId").value = profile.playerId || "";
 } catch {}
