@@ -1,4 +1,3 @@
-
 const orderIdElement = document.getElementById("orderId");
 const orderUCElement = document.getElementById("orderUC");
 const orderPriceElement = document.getElementById("orderPrice");
@@ -11,10 +10,10 @@ const orderId = params.get("order");
 let currentOrder = null;
 let paymentInProgress = false;
 
-const methods = {
-  card: "Банковская карта (демо)",
-  sbp: "СБП (демо)",
-  other: "Другой способ (демо)"
+const statusMessages = {
+  demo_paid: "Тестовая оплата уже подтверждена.",
+  paid: "Оплата получена! Заказ ожидает пополнения.",
+  completed: "Заказ выполнен."
 };
 
 async function loadOrder() {
@@ -41,13 +40,10 @@ async function loadOrder() {
     orderUCElement.textContent = `${currentOrder.uc} UC`;
     orderPriceElement.textContent = `${currentOrder.price} ₽`;
 
-    if (currentOrder.status === "demo_paid") {
-      paymentMessage.textContent = "Тестовая оплата уже подтверждена.";
-      return;
-    }
-
     if (currentOrder.status !== "demo_pending") {
-      paymentMessage.textContent = "Этот заказ нельзя оплатить.";
+      payButton.disabled = true;
+      paymentMessage.textContent =
+        statusMessages[currentOrder.status] || "Этот заказ нельзя оплатить.";
       return;
     }
 
@@ -57,50 +53,53 @@ async function loadOrder() {
   }
 }
 
+function post(action) {
+  return fetch(
+    `/api/orders/${encodeURIComponent(orderId)}/${action}`,
+    { method: "POST" }
+  );
+}
+
 payButton.addEventListener("click", async () => {
   if (!currentOrder || paymentInProgress) return;
 
-  const selectedMethod = document.querySelector(
-    'input[name="paymentMethod"]:checked'
-  );
-
-  if (!selectedMethod) {
+  if (!document.querySelector('input[name="paymentMethod"]:checked')) {
     paymentMessage.textContent = "Выберите способ оплаты.";
     return;
   }
 
   paymentInProgress = true;
   payButton.disabled = true;
-  payButton.textContent = "Обработка тестового платежа...";
+  const buttonText = payButton.textContent;
+  payButton.textContent = "Обработка...";
 
   try {
-    const response = await fetch(
-      `/api/orders/${encodeURIComponent(orderId)}/demo-pay`,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          method: methods[selectedMethod.value]
-        })
-      }
-    );
+    let response = await post("pay");
+    const demo = response.status === 503; // ЮKassa не настроена
+    if (demo) response = await post("demo-pay");
 
     const data = await response.json();
 
     if (!response.ok || !data.success) {
-      throw new Error(data.message || "Не удалось обработать платёж");
+      throw new Error(data.error || "Не удалось обработать платёж");
     }
 
-    paymentMessage.textContent =
-      "Тестовая оплата подтверждена! Реальные деньги не списаны, UC не выданы.";
-
-    payButton.textContent = "Тестовая оплата завершена";
+    if (demo) {
+      paymentMessage.textContent =
+        "Тестовая оплата подтверждена! Реальные деньги не списаны, UC не выданы.";
+      payButton.textContent = "Тестовая оплата завершена";
+    } else if (data.url) {
+      window.location.href = data.url; // страница оплаты ЮKassa
+    } else {
+      paymentMessage.textContent =
+        "Платёж обрабатывается или отменён. Обновите страницу позже. " +
+        "Если деньги не списаны, создайте новый заказ.";
+      payButton.textContent = buttonText;
+    }
   } catch (error) {
     paymentMessage.textContent = error.message;
     payButton.disabled = false;
-    payButton.textContent = "Повторить тестовую оплату";
+    payButton.textContent = buttonText;
   } finally {
     paymentInProgress = false;
   }
