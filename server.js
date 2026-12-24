@@ -43,11 +43,11 @@ const pool = new Pool({
 });
 
 const packages = {
-  60: 80, 120: 160, 325: 430, 385: 502,
-  660: 835, 720: 915, 985: 1256, 1320: 1671,
-  1800: 2087, 3850: 4174, 9900: 10502,
-  11950: 12591, 16200: 16834, 24300: 25254,
-  32400: 33672, 40500: 42991, 81000: 84160
+  60: 85, 120: 165, 325: 435, 385: 507,
+  660: 840, 720: 920, 985: 1261, 1320: 1676,
+  1800: 2092, 3850: 4179, 9900: 10507,
+  11950: 12596, 16200: 16839, 24300: 25259,
+  32400: 33677, 40500: 42996, 81000: 84165
 };
 
 function sendJson(res, status, data) {
@@ -170,7 +170,10 @@ async function sendTelegramMessage(chatId, message) {
 
 // Уведомление администратору и покупателю
 async function notifyBoth(order, message) {
-  for (const chatId of [TELEGRAM_CHAT_ID, order.telegram_chat_id]) {
+  // Set убирает дубль, если админ и покупатель — один и тот же чат
+  for (const chatId of new Set(
+    [TELEGRAM_CHAT_ID, order.telegram_chat_id].filter(Boolean).map(String)
+  )) {
     try {
       await sendTelegramMessage(chatId, message);
     } catch (error) {
