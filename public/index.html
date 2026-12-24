@@ -1,28 +1,39 @@
+
 <!doctype html>
 <html lang="ru">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>VechnyyUC — каталог UC для PUBG MOBILE</title>
-  <meta name="description" content="VechnyyUC — информационная демонстрация каталога пакетов UC для PUBG MOBILE. Реальные покупки и выдача UC пока не подключены.">
+  <title>VechnyyUC — UC и личный кабинет</title>
+  <meta name="description" content="VechnyyUC — демонстрационный каталог UC и личный кабинет PUBG MOBILE.">
   <meta name="robots" content="index,follow">
-  <link rel="canonical" href="https://vechnyyuc.com/">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header>
   <a class="logo" href="/">VECHNYY<span>UC</span></a>
-  <nav><a href="#catalog">Каталог</a><a href="#steps">Информация</a></nav>
-  <div class="actions"><a class="red link" href="#catalog">Смотреть пакеты</a></div>
+  <nav>
+    <a href="#catalog">Каталог</a>
+    <a href="#account">Личный кабинет</a>
+    <a href="#steps">Информация</a>
+  </nav>
+  <div class="actions">
+    <a class="ghost link" href="#account">Мой профиль</a>
+    <a class="red link" href="#catalog">Каталог UC</a>
+  </div>
 </header>
+
 <main>
   <section class="hero">
-    <div class="tag">PUBG MOBILE • UC CATALOG</div>
-    <h1>ТВОИ UC.<br><em>ТВОИ ПРАВИЛА.</em></h1>
-    <p>VechnyyUC — демонстрационный каталог игровых пакетов.</p>
-    <a class="red link" href="#catalog">Открыть каталог</a>
+    <div class="hero-content">
+      <div class="tag">PUBG MOBILE • UC CATALOG</div>
+      <h1>ТВОИ UC.<br><em>ТВОИ ПРАВИЛА.</em></h1>
+      <p>VechnyyUC — демонстрационный каталог игровых пакетов.</p>
+      <a class="red link" href="#catalog">Открыть каталог</a>
+    </div>
     <div class="orb"></div>
   </section>
+
   <section class="promo wrap">
     <div>
       <div class="tag">VECHNYYUC EXCLUSIVE</div>
@@ -31,19 +42,104 @@
     </div>
     <div class="promo-mark">UC<span>+</span></div>
   </section>
+
   <section class="wrap" id="catalog">
-    <div class="heading"><div><div class="tag">ВЫБЕРИ ПАКЕТ</div><h2>Каталог UC</h2></div></div>
+    <div class="heading">
+      <div>
+        <div class="tag">ВЫБЕРИ ПАКЕТ</div>
+        <h2>Каталог UC</h2>
+      </div>
+    </div>
     <div id="products" class="grid"></div>
-    <p class="muted demo-note">Это демонстрация. Цены приведены только как макет и не являются предложением о продаже.</p>
+    <p class="muted demo-note">
+      Демонстрационные цены. Оплата и выдача UC не подключены.
+    </p>
   </section>
+
+  <section class="wrap" id="account">
+    <div class="heading">
+      <div>
+        <div class="tag">PLAYER PROFILE</div>
+        <h2>Личный кабинет</h2>
+      </div>
+      <span class="account-status">МОЙ АККАУНТ</span>
+    </div>
+
+    <div class="account-layout">
+      <div class="account-card">
+        <div class="account-top">
+          <div class="account-avatar">UC</div>
+          <div>
+            <h2 id="profileHeading">Мой профиль</h2>
+            <p>Игровой аккаунт PUBG MOBILE</p>
+          </div>
+        </div>
+
+        <div class="account-field">
+          <label for="playerName">ИМЯ ИГРОКА</label>
+          <input id="playerName" type="text" maxlength="30"
+            autocomplete="nickname" placeholder="Например, Vechnyy">
+        </div>
+
+        <div class="account-field">
+          <label for="accountPlayerId">PUBG MOBILE PLAYER ID</label>
+          <input id="accountPlayerId" type="text" inputmode="numeric"
+            maxlength="20" placeholder="Введи игровой ID">
+        </div>
+
+        <button class="red account-save" id="saveAccount" type="button">
+          Сохранить профиль
+        </button>
+        <p id="accountMessage" class="account-message" aria-live="polite"></p>
+
+        <div class="account-stats">
+          <div>
+            <strong id="accountOrders">0</strong>
+            <span>Тестовых заявок</span>
+          </div>
+          <div>
+            <strong>—</strong>
+            <span>Баланс UC</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="account-card history-card">
+        <div class="tag">MY ACTIVITY</div>
+        <h2>История заказов</h2>
+        <div id="accountHistory">
+          <p class="muted">Пока заказов нет.</p>
+        </div>
+        <p class="history-note">
+          Здесь отображаются только тестовые заявки. Реальные покупки
+          и начисления UC не выполняются.
+        </p>
+      </div>
+    </div>
+  </section>
+
   <section class="wrap" id="steps">
     <div class="info">
       <h2>О проекте</h2>
-      <p>VechnyyUC пока находится в разработке. На сайте нет оплаты, приёма заказов или автоматической выдачи UC. Не отправляй сюда пароли, платёжные данные или личную информацию.</p>
-      <p>VechnyyUC — независимый проект и не является официальным сайтом PUBG MOBILE или KRAFTON.</p>
+      <p>
+        VechnyyUC пока находится в разработке. Каталог и личный кабинет
+        работают в демонстрационном режиме. Оплата, приём реальных заказов
+        и автоматическая выдача UC не подключены.
+      </p>
+      <p>
+        Не отправляй сюда пароли от игровых аккаунтов, платёжные данные
+        или другую конфиденциальную информацию.
+      </p>
+      <p>
+        VechnyyUC — независимый проект и не является официальным сайтом
+        PUBG MOBILE или KRAFTON.
+      </p>
+      <a class="red link" href="https://t.me/TERRORiST_MILF"
+        target="_blank" rel="noopener noreferrer">Поддержка</a>
     </div>
   </section>
 </main>
+
 <footer>© 2026 VechnyyUC · DEMO PROJECT</footer>
 <script src="app.js"></script>
 </body>
