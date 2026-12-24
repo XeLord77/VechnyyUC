@@ -2,7 +2,7 @@
 "use strict";
 
 // ========================================
-// VECHNYYUC PRO — ОСНОВНЫЕ ЭЛЕМЕНТЫ
+// VECHNYYUC PRO
 // ========================================
 
 const productsElement = document.getElementById("products");
@@ -14,28 +14,12 @@ const ORDERS_KEY = "vechnyyuc_orders";
 const REGISTRATION_KEY = "vechnyyuc_registration";
 
 const packages = [
-  [60, 80],
-  [120, 160],
-  [325, 430],
-  [385, 502],
-  [660, 835],
-  [720, 915],
-  [985, 1256],
-  [1320, 1671],
-  [1800, 2087],
-  [3850, 4174],
-  [9900, 10502],
-  [11950, 12591],
-  [16200, 16834],
-  [24300, 25254],
-  [32400, 33672],
-  [40500, 42991],
-  [81000, 84160]
+  [60, 80], [120, 160], [325, 430], [385, 502],
+  [660, 835], [720, 915], [985, 1256], [1320, 1671],
+  [1800, 2087], [3850, 4174], [9900, 10502],
+  [11950, 12591], [16200, 16834], [24300, 25254],
+  [32400, 33672], [40500, 42991], [81000, 84160]
 ];
-
-// ========================================
-// 100 УРОВНЕЙ
-// ========================================
 
 const ranks = [
   { name: "Новичок", icon: "🌱" },
@@ -51,15 +35,12 @@ const ranks = [
 ];
 
 // ========================================
-// ХРАНЕНИЕ ДАННЫХ
+// ХРАНЕНИЕ
 // ========================================
 
 function getSavedOrders() {
   try {
-    const orders = JSON.parse(
-      localStorage.getItem(ORDERS_KEY) || "[]"
-    );
-
+    const orders = JSON.parse(localStorage.getItem(ORDERS_KEY) || "[]");
     return Array.isArray(orders) ? orders : [];
   } catch {
     return [];
@@ -77,9 +58,7 @@ function saveOrder(order) {
 
 function getProfile() {
   try {
-    return JSON.parse(
-      localStorage.getItem(PROFILE_KEY) || "{}"
-    );
+    return JSON.parse(localStorage.getItem(PROFILE_KEY) || "{}");
   } catch {
     return {};
   }
@@ -94,10 +73,7 @@ function getRegistrationDate() {
   }
 
   const parsed = new Date(date);
-
-  return Number.isNaN(parsed.getTime())
-    ? new Date()
-    : parsed;
+  return Number.isNaN(parsed.getTime()) ? new Date() : parsed;
 }
 
 function formatDate(date) {
@@ -119,263 +95,306 @@ function escapeHTML(value) {
 }
 
 // ========================================
-// РАСЧЁТ УРОВНЯ
+// УРОВНИ
 // ========================================
 
 function getPlayerLevel(orderCount) {
-  const level = Math.min(
-    100,
-    Math.floor(orderCount / 5) + 1
-  );
-
-  const rankIndex = Math.floor((level - 1) / 10);
-  const rank = ranks[rankIndex];
-
-  const currentLevelStart = (level - 1) * 5;
+  const level = Math.min(100, Math.floor(orderCount / 5) + 1);
+  const rank = ranks[Math.floor((level - 1) / 10)];
 
   const progress = level >= 100
     ? 100
-    : ((orderCount - currentLevelStart) / 5) * 100;
+    : ((orderCount % 5) / 5) * 100;
 
-  const remaining = level >= 100
-    ? 0
-    : level * 5 - orderCount;
+  const remaining = level >= 100 ? 0 : 5 - (orderCount % 5);
 
-  return {
-    level,
-    rank,
-    progress: Math.max(0, Math.min(100, progress)),
-    remaining
-  };
+  return { level, rank, progress, remaining };
 }
 
 // ========================================
-// СТИЛИ PRO
+// СТИЛИ
 // ========================================
 
 function addProStyles() {
   if (document.getElementById("vechnyyProStyles")) return;
 
   const style = document.createElement("style");
-
   style.id = "vechnyyProStyles";
 
   style.textContent = `
     .pro-dashboard {
-      display: grid;
-      gap: 15px;
-      margin: 20px 0;
-      min-width: 0;
+      display:grid;
+      gap:15px;
+      margin:20px 0;
+      min-width:0;
     }
 
     .pro-card {
-      position: relative;
-      overflow: hidden;
-      padding: 22px;
-      border-radius: 20px;
-      border: 1px solid rgba(255,55,65,.5);
+      padding:22px;
+      border-radius:20px;
+      border:1px solid rgba(255,55,65,.5);
       background:
-        radial-gradient(circle at 90% 10%, rgba(255,40,55,.23), transparent 40%),
+        radial-gradient(circle at 90% 10%,rgba(255,40,55,.23),transparent 40%),
         linear-gradient(140deg,#251014,#101010 75%);
-      box-shadow: 0 10px 35px rgba(0,0,0,.3);
-    }
-
-    .pro-card::after {
-      content: "PRO";
-      position: absolute;
-      right: -5px;
-      bottom: -25px;
-      font-size: 105px;
-      font-weight: 900;
-      color: rgba(255,255,255,.035);
-      pointer-events: none;
+      box-shadow:0 10px 35px rgba(0,0,0,.3);
     }
 
     .pro-top {
-      display: flex;
-      align-items: center;
-      gap: 15px;
-      position: relative;
-      z-index: 1;
+      display:flex;
+      align-items:center;
+      gap:15px;
     }
 
     .pro-avatar {
-      width: 65px;
-      height: 65px;
-      flex-shrink: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      border-radius: 19px;
-      background: linear-gradient(135deg,#ff4652,#8b101b);
-      color: white;
-      font-size: 27px;
-      font-weight: 900;
-      box-shadow: 0 5px 20px #ff303b44;
+      width:65px;
+      height:65px;
+      flex-shrink:0;
+      display:grid;
+      place-items:center;
+      border-radius:19px;
+      background:linear-gradient(135deg,#ff4652,#8b101b);
+      color:white;
+      font-size:27px;
+      font-weight:900;
     }
 
     .pro-name {
-      font-size: 20px;
-      font-weight: 900;
-      overflow-wrap: anywhere;
+      font-size:20px;
+      font-weight:900;
+      overflow-wrap:anywhere;
     }
 
     .pro-label {
-      display: inline-block;
-      margin-top: 6px;
-      padding: 5px 9px;
-      border-radius: 7px;
-      background: #ff303b22;
-      border: 1px solid #ff303b66;
-      color: #ff6972;
-      font-size: 10px;
-      font-weight: 900;
-      letter-spacing: 1px;
+      display:inline-block;
+      margin-top:6px;
+      padding:5px 9px;
+      border-radius:7px;
+      background:#ff303b22;
+      border:1px solid #ff303b66;
+      color:#ff6972;
+      font-size:10px;
+      font-weight:900;
+      letter-spacing:1px;
     }
 
     .pro-id {
-      position: relative;
-      z-index: 1;
-      margin-top: 16px;
-      color: #aaa;
-      font-size: 13px;
-      overflow-wrap: anywhere;
+      margin-top:13px;
+      color:#aaa;
+      font-size:13px;
+      overflow-wrap:anywhere;
     }
 
     .pro-id strong {
-      color: white;
+      color:white;
     }
 
     .pro-progress-heading {
-      display: flex;
-      justify-content: space-between;
-      gap: 8px;
-      font-size: 12px;
+      display:flex;
+      justify-content:space-between;
+      gap:8px;
+      font-size:12px;
     }
 
     .pro-progress-track {
-      height: 10px;
-      margin-top: 9px;
-      overflow: hidden;
-      border-radius: 20px;
-      background: #ffffff20;
+      height:10px;
+      margin-top:9px;
+      overflow:hidden;
+      border-radius:20px;
+      background:#ffffff20;
     }
 
     .pro-progress-fill {
-      height: 100%;
-      border-radius: 20px;
-      background: linear-gradient(90deg,#ff303b,#ff8790);
-      transition: width .5s ease;
+      height:100%;
+      border-radius:20px;
+      background:linear-gradient(90deg,#ff303b,#ff8790);
+      transition:width .5s ease;
     }
 
     .pro-stats {
-      display: grid;
-      grid-template-columns: repeat(2,minmax(0,1fr));
-      gap: 10px;
+      display:grid;
+      grid-template-columns:repeat(2,minmax(0,1fr));
+      gap:10px;
     }
 
     .pro-stat {
-      padding: 17px;
-      border-radius: 15px;
-      background: #151515;
-      border: 1px solid #303030;
+      padding:17px;
+      border-radius:15px;
+      background:#151515;
+      border:1px solid #303030;
     }
 
     .pro-stat-value {
-      font-size: 25px;
-      font-weight: 900;
-      color: #ff4652;
+      font-size:25px;
+      font-weight:900;
+      color:#ff4652;
     }
 
     .pro-stat-label {
-      margin-top: 5px;
-      color: #999;
-      font-size: 12px;
+      margin-top:5px;
+      color:#999;
+      font-size:12px;
     }
 
     .pro-achievements {
-      padding: 18px;
-      background: #151515;
-      border: 1px solid #303030;
-      border-radius: 16px;
-      min-width: 0;
+      padding:18px;
+      background:#151515;
+      border:1px solid #303030;
+      border-radius:16px;
+      min-width:0;
     }
 
     .pro-achievements h3 {
-      margin: 0 0 15px;
+      margin:0 0 15px;
     }
 
     .achievement-list {
-      display: grid;
-      grid-template-columns: repeat(2,minmax(0,1fr));
-      gap: 10px;
+      display:grid;
+      grid-template-columns:repeat(2,minmax(0,1fr));
+      gap:10px;
     }
 
     .achievement {
-      min-width: 0;
-      padding: 13px 10px;
-      background: #202020;
-      border-radius: 12px;
-      border: 1px solid #353535;
-      font-size: 12px;
-      overflow-wrap: anywhere;
+      min-width:0;
+      padding:13px 10px;
+      background:#202020;
+      border-radius:12px;
+      border:1px solid #353535;
+      font-size:12px;
+      overflow-wrap:anywhere;
     }
 
     .achievement.locked {
-      opacity: .4;
-      filter: grayscale(1);
-    }
-
-    .achievement.current {
-      border-color: #ff4652;
-      background: #321519;
+      opacity:.4;
+      filter:grayscale(1);
     }
 
     .achievement-icon {
-      display: block;
-      font-size: 24px;
-      margin-bottom: 7px;
+      display:block;
+      font-size:24px;
+      margin-bottom:7px;
     }
 
     .achievement div {
-      margin-top: 5px;
-      color: #aaa;
+      margin-top:5px;
+      color:#aaa;
     }
 
     .pro-registration {
-      color: #999;
-      font-size: 12px;
-      text-align: center;
+      color:#999;
+      font-size:12px;
+      text-align:center;
     }
 
     .order-row {
-      margin: 12px 0;
-      padding: 15px;
-      background: #171717;
-      border: 1px solid #333;
-      border-radius: 14px;
-      overflow-wrap: anywhere;
+      margin:12px 0;
+      padding:15px;
+      background:#171717;
+      border:1px solid #333;
+      border-radius:14px;
+      overflow-wrap:anywhere;
     }
 
     .order-row .button {
-      display: block;
-      width: 100%;
-      margin-top: 9px;
-      text-align: center;
+      display:block;
+      width:100%;
+      margin-top:9px;
+      text-align:center;
+    }
+
+    .levels-feed {
+      display:none;
+      margin-top:15px;
+      max-height:430px;
+      overflow-y:auto;
+      padding:5px;
+      border-radius:14px;
+      background:#101010;
+      overscroll-behavior:contain;
+    }
+
+    .levels-feed.open {
+      display:block;
+    }
+
+    .level-feed-item {
+      display:flex;
+      align-items:center;
+      gap:12px;
+      padding:13px;
+      margin-bottom:8px;
+      border-radius:12px;
+      background:#202020;
+      border:1px solid #383838;
+    }
+
+    .level-feed-icon {
+      width:42px;
+      height:42px;
+      flex-shrink:0;
+      display:grid;
+      place-items:center;
+      border-radius:12px;
+      background:#333;
+      font-size:22px;
+    }
+
+    .level-feed-info {
+      display:flex;
+      flex-direction:column;
+      gap:4px;
+      min-width:0;
+    }
+
+    .level-feed-info span {
+      color:#ff6570;
+      font-size:12px;
+    }
+
+    .level-feed-info small {
+      color:#999;
+      font-size:11px;
+    }
+
+    .level-feed-status {
+      margin-left:auto;
+      font-size:11px;
+      color:#aaa;
+      text-align:right;
+    }
+
+    .level-locked {
+      opacity:.45;
+    }
+
+    .level-current {
+      border-color:#ff4652;
+      background:#35171b;
+    }
+
+    .level-current .level-feed-icon {
+      background:#a51f2b;
+    }
+
+    .levels-toggle {
+      width:100%;
+      padding:13px;
+      margin-top:12px;
+      border:1px solid #ff4652;
+      border-radius:12px;
+      background:#251014;
+      color:white;
+      font-weight:800;
+      cursor:pointer;
+    }
+
+    .levels-toggle:active {
+      transform:scale(.98);
     }
 
     @media(max-width:360px) {
-      .pro-card {
-        padding: 16px;
-      }
-
-      .pro-name {
-        font-size: 17px;
-      }
-
-      .achievement-list {
-        grid-template-columns: 1fr;
-      }
+      .pro-card { padding:16px; }
+      .pro-name { font-size:17px; }
+      .achievement-list { grid-template-columns:1fr; }
     }
   `;
 
@@ -383,14 +402,13 @@ function addProStyles() {
 }
 
 // ========================================
-// PRO-КАБИНЕТ
+// PRO-КАБИНЕТ И ЛЕНТА 100 УРОВНЕЙ
 // ========================================
 
 function renderProDashboard() {
   addProStyles();
 
   const accountSection = document.getElementById("account");
-
   if (!accountSection) return;
 
   let dashboard = document.getElementById("proDashboard");
@@ -423,44 +441,43 @@ function renderProDashboard() {
     .join("") || "V";
 
   const orderCount = orders.length;
-
-  const {
-    level,
-    rank,
-    progress,
-    remaining
-  } = getPlayerLevel(orderCount);
+  const { level, rank, progress, remaining } =
+    getPlayerLevel(orderCount);
 
   const registrationDate = getRegistrationDate();
 
   const achievements = [
-    { icon: "👋", name: "Первый визит", unlocked: true },
-    { icon: "📝", name: "Первая заявка", unlocked: orderCount >= 1 },
-    { icon: "🔥", name: "Пять заявок", unlocked: orderCount >= 5 },
-    { icon: "💎", name: "Двадцать заявок", unlocked: orderCount >= 20 },
-    { icon: "👑", name: "Пятьдесят заявок", unlocked: orderCount >= 50 },
-    { icon: "🏆", name: "Сто заявок", unlocked: orderCount >= 100 },
-    { icon: "🐉", name: "Двести заявок", unlocked: orderCount >= 200 },
-    { icon: "♾️", name: "Вечный", unlocked: level >= 100 }
+    { icon:"👋", name:"Первый визит", unlocked:true },
+    { icon:"📝", name:"Первая заявка", unlocked:orderCount >= 1 },
+    { icon:"🔥", name:"Пять заявок", unlocked:orderCount >= 5 },
+    { icon:"💎", name:"Двадцать заявок", unlocked:orderCount >= 20 },
+    { icon:"👑", name:"Пятьдесят заявок", unlocked:orderCount >= 50 },
+    { icon:"🏆", name:"Сто заявок", unlocked:orderCount >= 100 },
+    { icon:"🐉", name:"Двести заявок", unlocked:orderCount >= 200 },
+    { icon:"♾️", name:"Вечный", unlocked:level >= 100 }
   ];
 
-  const levelsHTML = Array.from({ length: 100 }, (_, index) => {
+  const levelsHTML = Array.from({ length:100 }, (_, index) => {
     const number = index + 1;
     const itemRank = ranks[Math.floor(index / 10)];
     const unlocked = number <= level;
     const current = number === level;
 
     return `
-      <div class="achievement
-        ${unlocked ? "" : "locked"}
-        ${current ? "current" : ""}">
+      <div class="level-feed-item
+        ${unlocked ? "level-unlocked" : "level-locked"}
+        ${current ? "level-current" : ""}">
 
-        <span class="achievement-icon">${itemRank.icon}</span>
-        <strong>Уровень ${number}</strong>
-        <div>${itemRank.name}</div>
-        <div>${(number - 1) * 5} заявок</div>
-        <div>
-          ${current ? "Текущий" : unlocked ? "Пройден" : "Закрыт"}
+        <div class="level-feed-icon">${itemRank.icon}</div>
+
+        <div class="level-feed-info">
+          <strong>Уровень ${number}</strong>
+          <span>${itemRank.name}</span>
+          <small>${(number - 1) * 5} заявок</small>
+        </div>
+
+        <div class="level-feed-status">
+          ${current ? "Текущий" : unlocked ? "Открыт" : "Закрыт"}
         </div>
       </div>
     `;
@@ -468,10 +485,8 @@ function renderProDashboard() {
 
   dashboard.innerHTML = `
     <div class="pro-card">
-
       <div class="pro-top">
         <div class="pro-avatar">${escapeHTML(initials)}</div>
-
         <div>
           <div class="pro-name">${escapeHTML(name)}</div>
           <div class="pro-label">VECHNYYUC PRO</div>
@@ -490,18 +505,14 @@ function renderProDashboard() {
         УРОВЕНЬ: <strong>${level} / 100</strong>
       </div>
 
-      <div style="margin-top:20px;position:relative;z-index:1">
-
+      <div style="margin-top:20px">
         <div class="pro-progress-heading">
           <strong>Прогресс уровня</strong>
           <strong>${Math.floor(progress)}%</strong>
         </div>
 
         <div class="pro-progress-track">
-          <div
-            class="pro-progress-fill"
-            style="width:${progress}%">
-          </div>
+          <div class="pro-progress-fill" style="width:${progress}%"></div>
         </div>
 
         <div style="margin-top:8px;font-size:12px;color:#aaa">
@@ -511,12 +522,10 @@ function renderProDashboard() {
               : `До уровня ${level + 1} осталось ${remaining} тестовых заявок`
           }
         </div>
-
       </div>
     </div>
 
     <div class="pro-stats">
-
       <div class="pro-stat">
         <div class="pro-stat-value">${orderCount}</div>
         <div class="pro-stat-label">Тестовые заявки</div>
@@ -526,11 +535,9 @@ function renderProDashboard() {
         <div class="pro-stat-value">${level}/100</div>
         <div class="pro-stat-label">Текущий уровень</div>
       </div>
-
     </div>
 
     <div class="pro-achievements">
-
       <h3>🏆 Мои достижения</h3>
 
       <div class="achievement-list">
@@ -542,23 +549,43 @@ function renderProDashboard() {
           </div>
         `).join("")}
       </div>
-
     </div>
 
     <div class="pro-achievements">
+      <h3>⭐ Система уровней</h3>
 
-      <h3>⭐ Все 100 уровней</h3>
+      <p style="color:#aaa;font-size:13px">
+        Твой уровень: ${level} из 100.
+        Все уровни скрыты, пока ты не откроешь ленту.
+      </p>
 
-      <div class="achievement-list">
+      <button
+        type="button"
+        class="levels-toggle"
+        id="levelsToggle">
+        Показать все 100 уровней ▼
+      </button>
+
+      <div class="levels-feed" id="levelsFeed">
         ${levelsHTML}
       </div>
-
     </div>
 
     <div class="pro-registration">
       Профиль создан ${formatDate(registrationDate)}
     </div>
   `;
+
+  const toggle = document.getElementById("levelsToggle");
+  const feed = document.getElementById("levelsFeed");
+
+  toggle.addEventListener("click", () => {
+    const isOpen = feed.classList.toggle("open");
+
+    toggle.textContent = isOpen
+      ? "Скрыть уровни ▲"
+      : "Показать все 100 уровней ▼";
+  });
 }
 
 // ========================================
@@ -569,7 +596,6 @@ function renderOrders() {
   if (!myOrdersElement) return;
 
   const orders = getSavedOrders();
-
   myOrdersElement.replaceChildren();
 
   if (!orders.length) {
@@ -594,13 +620,13 @@ function renderOrders() {
       `/payment.html?order=${encodeURIComponent(order.order_id)}`;
     paymentLink.textContent = "Тестовая оплата";
 
-    const link = document.createElement("a");
-    link.className = "button";
-    link.href =
+    const trackLink = document.createElement("a");
+    trackLink.className = "button";
+    trackLink.href =
       `/track.html?id=${encodeURIComponent(order.order_id)}`;
-    link.textContent = "Отследить заявку";
+    trackLink.textContent = "Отследить заявку";
 
-    row.append(title, id, paymentLink, link);
+    row.append(title, id, paymentLink, trackLink);
     myOrdersElement.append(row);
   });
 
@@ -637,10 +663,16 @@ function renderPackages() {
 
     button.addEventListener("click", async () => {
       const playerIdElement = document.getElementById("playerId");
+
+      if (!playerIdElement) {
+        alert("Поле Player ID не найдено.");
+        return;
+      }
+
       const playerId = playerIdElement.value.trim();
 
       if (!/^\d{5,20}$/.test(playerId)) {
-        alert("Сначала введи Player ID: от 5 до 20 цифр.");
+        alert("Введи Player ID: от 5 до 20 цифр.");
         playerIdElement.focus();
         return;
       }
@@ -651,9 +683,7 @@ function renderPackages() {
       try {
         const response = await fetch("/api/orders", {
           method: "POST",
-          headers: {
-            "Content-Type": "application/json"
-          },
+          headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ playerId, uc })
         });
 
@@ -661,9 +691,7 @@ function renderPackages() {
 
         if (!response.ok || !data.success || !data.order) {
           throw new Error(
-            data.error ||
-            data.message ||
-            "Не удалось создать заявку"
+            data.error || data.message || "Не удалось создать заявку"
           );
         }
 
@@ -693,18 +721,25 @@ const saveProfileButton = document.getElementById("saveProfile");
 
 if (saveProfileButton) {
   saveProfileButton.addEventListener("click", () => {
-    const name = document.getElementById("playerName").value.trim();
-    const playerId = document.getElementById("playerId").value.trim();
+    const nameInput = document.getElementById("playerName");
+    const idInput = document.getElementById("playerId");
+
+    const name = nameInput ? nameInput.value.trim() : "";
+    const playerId = idInput ? idInput.value.trim() : "";
 
     if (playerId && !/^\d{5,20}$/.test(playerId)) {
-      profileMessage.textContent =
-        "Player ID должен содержать от 5 до 20 цифр.";
+      if (profileMessage) {
+        profileMessage.textContent =
+          "Player ID должен содержать от 5 до 20 цифр.";
+      }
       return;
     }
 
     if (name.length > 30) {
-      profileMessage.textContent =
-        "Имя не должно быть длиннее 30 символов.";
+      if (profileMessage) {
+        profileMessage.textContent =
+          "Имя не должно быть длиннее 30 символов.";
+      }
       return;
     }
 
@@ -715,8 +750,10 @@ if (saveProfileButton) {
 
     getRegistrationDate();
 
-    profileMessage.textContent =
-      "Профиль сохранён на этом устройстве.";
+    if (profileMessage) {
+      profileMessage.textContent =
+        "Профиль сохранён на этом устройстве.";
+    }
 
     renderProDashboard();
   });
@@ -726,18 +763,13 @@ if (saveProfileButton) {
 // ЗАГРУЗКА ПРОФИЛЯ
 // ========================================
 
-try {
-  const profile = getProfile();
+const savedProfile = getProfile();
 
-  const nameInput = document.getElementById("playerName");
-  const idInput = document.getElementById("playerId");
+const nameInput = document.getElementById("playerName");
+const idInput = document.getElementById("playerId");
 
-  if (nameInput) nameInput.value = profile.name || "";
-  if (idInput) idInput.value = profile.playerId || "";
-
-} catch (error) {
-  console.error("Ошибка загрузки профиля:", error);
-}
+if (nameInput) nameInput.value = savedProfile.name || "";
+if (idInput) idInput.value = savedProfile.playerId || "";
 
 // ========================================
 // ЗАПУСК
