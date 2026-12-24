@@ -5,7 +5,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>VechnyyUC — UC и личный кабинет</title>
-  <meta name="description" content="VechnyyUC — демонстрационный каталог UC и личный кабинет PUBG MOBILE.">
+  <meta name="description" content="VechnyyUC — каталог UC и личный кабинет PUBG MOBILE.">
   <meta name="robots" content="index,follow">
   <link rel="stylesheet" href="style.css">
 </head>
@@ -78,18 +78,25 @@
         <div class="account-field">
           <label for="playerName">ИМЯ ИГРОКА</label>
           <input id="playerName" type="text" maxlength="30"
-            autocomplete="nickname" placeholder="Например, Vechnyy">
+            autocomplete="nickname" placeholder="Имя из PUBG MOBILE">
         </div>
 
         <div class="account-field">
           <label for="accountPlayerId">PUBG MOBILE PLAYER ID</label>
           <input id="accountPlayerId" type="text" inputmode="numeric"
             maxlength="20" placeholder="Введи игровой ID">
+
+          <button class="red account-save" id="checkPlayerId" type="button">
+            Проверить игровой ID
+          </button>
+
+          <p id="playerIdStatus" class="account-message" aria-live="polite"></p>
         </div>
 
         <button class="red account-save" id="saveAccount" type="button">
           Сохранить профиль
         </button>
+
         <p id="accountMessage" class="account-message" aria-live="polite"></p>
 
         <div class="account-stats">
@@ -125,6 +132,10 @@
         VechnyyUC пока находится в разработке. Каталог и личный кабинет
         работают в демонстрационном режиме. Оплата, приём реальных заказов
         и автоматическая выдача UC не подключены.
+      </p>
+      <p>
+        Проверка Player ID сейчас проверяет только формат введённых цифр.
+        Существование аккаунта и игровой ник не подтверждаются.
       </p>
       <p>
         Не отправляй сюда пароли от игровых аккаунтов, платёжные данные
