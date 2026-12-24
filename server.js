@@ -1,130 +1,123 @@
-
 const http = require("http");
 const https = require("https");
 const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
+const { Pool } = require("pg");
 
+const PORT = process.env.PORT || 3000;
 const publicDir = path.join(__dirname, "public");
-const port = Number(process.env.PORT) || 3000;
 
-const ADMIN_USER = process.env.ADMIN_USER;
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD;
+const ADMIN_USER = process.env.ADMIN_USER || "";
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "";
 
-const TELEGRAM_BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN;
-const TELEGRAM_CHAT_ID = process.env.TELEGRAM_CHAT_ID;
+const TELEGRAM_BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN || "";
+const TELEGRAM_CHAT_ID = process.env.TELEGRAM_CHAT_ID || "";
 
-const contentTypes = {
-  ".html": "text/html; charset=utf-8",
-  ".css": "text/css; charset=utf-8",
-  ".js": "text/javascript; charset=utf-8",
-  ".xml": "application/xml; charset=utf-8",
-  ".txt": "text/plain; charset=utf-8",
-  ".svg": "image/svg+xml"
-};
+if (!process.env.DATABASE_URL) {
+  console.error("DATABASE_URL is missing. Add PostgreSQL in Render.");
+  process.exit(1);
+}
+
+const pool = new Pool({
+  connectionString: process.env.DATABASE_URL,
+  ssl: process.env.DATABASE_URL.includes("localhost")
+    ? false
+    : { rejectUnauthorized: false }
+});
 
 const packages = {
-  60: 80, 120: 160, 325: 430, 385: 502,
-  660: 835, 720: 915, 985: 1256, 1320: 1671,
-  1800: 2087, 3850: 4174, 9900: 10502,
-  11950: 12591, 16200: 16834, 24300: 25254,
-  32400: 33672, 40500: 42991, 81000: 84160
+  60: 80,
+  120: 160,
+  325: 430,
+  385: 502,
+  660: 835,
+  720: 915,
+  985: 1256,
+  1320: 1671,
+  1800: 2087,
+  3850: 4174,
+  9900: 10502,
+  11950: 12591,
+  16200: 16834,
+  24300: 25254,
+  32400: 33672,
+  40500: 42991,
+  81000: 84160
 };
-
-const orders = new Map();
 
 function sendJson(res, status, data) {
   res.writeHead(status, {
     "Content-Type": "application/json; charset=utf-8",
-    "Cache-Control": "no-store",
-    "X-Content-Type-Options": "nosniff"
-  });
-
-  res.end(JSON.stringify(data));
-}
-
-function checkAdmin(req) {
-  if (!ADMIN_USER || !ADMIN_PASSWORD) return false;
-
-  const header = req.headers.authorization || "";
-
-  if (!header.startsWith("Basic ")) return false;
-
-  let decoded;
-
-  try {
-    decoded = Buffer.from(header.slice(6), "base64").toString("utf8");
-  } catch {
-    return false;
-  }
-
-  const separator = decoded.indexOf(":");
-
-  if (separator < 0) return false;
-
-  const user = decoded.slice(0, separator);
-  const password = decoded.slice(separator + 1);
-
-  const hash = value =>
-    crypto.createHash("sha256").update(value).digest();
-
-  return (
-    crypto.timingSafeEqual(hash(user), hash(ADMIN_USER)) &&
-    crypto.timingSafeEqual(hash(password), hash(ADMIN_PASSWORD))
-  );
-}
-
-function requireAdmin(req, res) {
-  if (checkAdmin(req)) return true;
-
-  res.writeHead(401, {
-    "WWW-Authenticate": 'Basic realm="VechnyyUC Admin", charset="UTF-8"',
-    "Content-Type": "text/plain; charset=utf-8",
     "Cache-Control": "no-store"
   });
-
-  res.end("Admin login required");
-  return false;
+  res.end(JSON.stringify(data));
 }
 
 function readJson(req) {
   return new Promise((resolve, reject) => {
     let body = "";
-    let finished = false;
-
     req.on("data", chunk => {
-      if (finished) return;
-
       body += chunk;
-
       if (body.length > 10000) {
-        finished = true;
         reject(new Error("Request too large"));
         req.destroy();
       }
     });
-
     req.on("end", () => {
-      if (finished) return;
-
       try {
         resolve(JSON.parse(body || "{}"));
       } catch {
         reject(new Error("Invalid JSON"));
       }
     });
-
     req.on("error", reject);
   });
 }
 
-// TELEGRAM NOTIFICATIONS
+function checkAdmin(req) {
+  if (!ADMIN_USER || !ADMIN_PASSWORD) return false;
+
+  const header = req.headers.authorization || "";
+  if (!header.startsWith("Basic ")) return false;
+
+  let decoded;
+  try {
+    decoded = Buffer.from(header.slice(6), "base64").toString();
+  } catch {
+    return false;
+  }
+
+  const separator = decoded.indexOf(":");
+  if (separator < 0) return false;
+
+  const user = decoded.slice(0, separator);
+  const password = decoded.slice(separator + 1);
+
+  const a = crypto.createHash("sha256").update(user).digest();
+  const b = crypto.createHash("sha256").update(password).digest();
+  const expectedUser = crypto.createHash("sha256").update(ADMIN_USER).digest();
+  const expectedPassword = crypto.createHash("sha256").update(ADMIN_PASSWORD).digest();
+
+  return crypto.timingSafeEqual(a, expectedUser) &&
+    crypto.timingSafeEqual(b, expectedPassword);
+}
+
+function requireAdmin(req, res) {
+  if (checkAdmin(req)) return true;
+
+  res.writeHead(401, {
+    "WWW-Authenticate": 'Basic realm="VechnyyUC Admin"',
+    "Content-Type": "text/plain; charset=utf-8"
+  });
+  res.end("Требуется вход администратора");
+  return false;
+}
 
 function sendTelegramMessage(message) {
   return new Promise((resolve, reject) => {
     if (!TELEGRAM_BOT_TOKEN || !TELEGRAM_CHAT_ID) {
-      console.error("Telegram settings are missing");
-      return reject(new Error("Telegram settings are missing"));
+      return resolve();
     }
 
     const body = JSON.stringify({
@@ -141,246 +134,221 @@ function sendTelegramMessage(message) {
         "Content-Length": Buffer.byteLength(body)
       }
     }, response => {
-      let data = "";
-
-      response.on("data", chunk => {
-        data += chunk;
-      });
-
+      let result = "";
+      response.on("data", chunk => result += chunk);
       response.on("end", () => {
-        let result;
-
         try {
-          result = JSON.parse(data);
-        } catch {
-          return reject(new Error(
-            "Invalid Telegram response: HTTP " +
-            response.statusCode
-          ));
+          const parsed = JSON.parse(result);
+          if (!parsed.ok) {
+            return reject(new Error(parsed.description || "Telegram error"));
+          }
+          resolve();
+        } catch (error) {
+          reject(error);
         }
-
-        if (response.statusCode !== 200 || !result.ok) {
-          const description =
-            result.description || "Unknown Telegram error";
-
-          console.error(
-            "Telegram API error:",
-            response.statusCode,
-            description
-          );
-
-          return reject(new Error(
-            "Telegram HTTP " + response.statusCode +
-            ": " + description
-          ));
-        }
-
-        console.log("Telegram notification sent successfully");
-        resolve(true);
       });
     });
 
-    request.on("error", error => {
-      console.error("Telegram connection error:", error.message);
-      reject(error);
-    });
-
-    request.setTimeout(10000, () => {
-      request.destroy(new Error("Telegram timeout"));
-    });
-
-    request.end(body);
+    request.on("error", reject);
+    request.write(body);
+    request.end();
   });
 }
 
-function notifyNewOrder(order) {
-  const date = new Date(order.createdAt)
-    .toLocaleString("ru-RU", {
-      timeZone: "Europe/Moscow"
-    });
-
+async function notifyNewOrder(order) {
   const message =
-    "🔥 VECHNYYUC — НОВЫЙ ЗАКАЗ\n\n" +
-    "📦 Пакет: " + order.uc + " UC\n" +
-    "💰 Сумма: " + order.price + " ₽\n" +
-    "🆔 Заказ: " + order.orderId + "\n" +
-    "📌 Статус: " + order.status + "\n" +
-    "🕒 Дата: " + date + "\n\n" +
-    "⚠️ Тестовый заказ. Оплата и выдача UC не выполняются.";
+    "🧪 Новая тестовая заявка VechnyyUC\n\n" +
+    `Номер: ${order.order_id}\n` +
+    `Player ID: ${order.player_id}\n` +
+    `Пакет: ${order.uc} UC\n` +
+    `Демо-цена: ${order.price}\n` +
+    "Статус: Ожидает обработки (демо)";
 
-  return sendTelegramMessage(message);
+  try {
+    await sendTelegramMessage(message);
+  } catch (error) {
+    console.error("Telegram notification failed:", error.message);
+  }
 }
 
-// SERVER
+async function initializeDatabase() {
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS orders (
+      order_id TEXT PRIMARY KEY,
+      player_id TEXT NOT NULL,
+      uc INTEGER NOT NULL,
+      price INTEGER NOT NULL,
+      status TEXT NOT NULL DEFAULT 'demo_pending',
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )
+  `);
+  console.log("Database ready");
+}
+
+function safeFile(filePath) {
+  const resolved = path.resolve(publicDir, filePath);
+  return resolved.startsWith(publicDir + path.sep) ? resolved : null;
+}
 
 const server = http.createServer(async (req, res) => {
-  const url = new URL(req.url, "http://localhost");
-  const pathname = url.pathname;
+  const url = new URL(req.url, `http://${req.headers.host || "localhost"}`);
+  const pathname = decodeURIComponent(url.pathname);
 
-  // ADMIN PAGE
-  if (pathname === "/admin" || pathname === "/admin/") {
-    if (!requireAdmin(req, res)) return;
+  try {
+    if (pathname === "/api/health" && req.method === "GET") {
+      return sendJson(res, 200, { success: true });
+    }
 
-    return fs.readFile(
-      path.join(publicDir, "admin.html"),
-      (error, data) => {
-        if (error) {
-          res.writeHead(404);
-          return res.end("Admin page not found");
-        }
+    if (pathname === "/api/packages" && req.method === "GET") {
+      return sendJson(res, 200, { success: true, packages });
+    }
 
-        res.writeHead(200, {
-          "Content-Type": "text/html; charset=utf-8",
-          "Cache-Control": "no-store",
-          "X-Content-Type-Options": "nosniff",
-          "X-Frame-Options": "DENY"
-        });
-
-        res.end(data);
-      }
-    );
-  }
-
-  // ADMIN ORDERS
-  if (pathname === "/api/admin/orders" && req.method === "GET") {
-    if (!requireAdmin(req, res)) return;
-
-    return sendJson(res, 200, {
-      success: true,
-      orders: Array.from(orders.values()).reverse()
-    });
-  }
-
-  // CREATE DEMO ORDER
-  if (pathname === "/api/orders" && req.method === "POST") {
-    try {
+    if (pathname === "/api/orders" && req.method === "POST") {
       const body = await readJson(req);
-
       const playerId = String(body.playerId || "").trim();
       const uc = Number(body.uc);
 
       if (!/^\d{5,20}$/.test(playerId)) {
         return sendJson(res, 400, {
-          error: "Некорректный формат Player ID"
+          success: false,
+          error: "Player ID должен содержать от 5 до 20 цифр"
         });
       }
 
       if (!Object.prototype.hasOwnProperty.call(packages, uc)) {
         return sendJson(res, 400, {
-          error: "Неизвестный пакет UC"
+          success: false,
+          error: "Такого пакета нет в каталоге"
         });
       }
 
-      const orderId = crypto.randomUUID();
-
       const order = {
-        orderId,
+        order_id: crypto.randomUUID(),
+        player_id: playerId,
         uc,
         price: packages[uc],
-        status: "demo_pending",
-        createdAt: new Date().toISOString()
+        status: "demo_pending"
       };
 
-      orders.set(orderId, order);
+      const result = await pool.query(
+        `INSERT INTO orders (order_id, player_id, uc, price, status)
+         VALUES ($1, $2, $3, $4, $5)
+         RETURNING order_id, player_id, uc, price, status, created_at`,
+        [
+          order.order_id,
+          order.player_id,
+          order.uc,
+          order.price,
+          order.status
+        ]
+      );
 
-      // Send Telegram notification without blocking order creation
-      notifyNewOrder(order).catch(error => {
-        console.error(
-          "Telegram notification failed:",
-          error.message
-        );
-      });
+      notifyNewOrder(result.rows[0]);
 
       return sendJson(res, 201, {
         success: true,
         demo: true,
-        order
-      });
-
-    } catch (error) {
-      console.error("Order creation failed:", error.message);
-
-      return sendJson(res, 400, {
-        error: "Не удалось обработать заказ"
-      });
-    }
-  }
-
-  // ORDER STATUS
-  if (pathname.startsWith("/api/orders/") && req.method === "GET") {
-    const orderId = pathname.slice("/api/orders/".length);
-    const order = orders.get(orderId);
-
-    if (!order) {
-      return sendJson(res, 404, {
-        error: "Заказ не найден"
+        order: result.rows[0]
       });
     }
 
-    return sendJson(res, 200, {
-      success: true,
-      order
-    });
-  }
+    if (pathname.startsWith("/api/orders/") && req.method === "GET") {
+      const id = pathname.slice("/api/orders/".length).trim();
 
-  // STATIC FILES
-  if (req.method !== "GET" && req.method !== "HEAD") {
-    res.writeHead(405);
-    return res.end("Method Not Allowed");
-  }
+      if (!id || id.length > 100) {
+        return sendJson(res, 400, {
+          success: false,
+          error: "Неверный номер заявки"
+        });
+      }
 
-  let requested;
+      const result = await pool.query(
+        `SELECT order_id, player_id, uc, price, status, created_at
+         FROM orders WHERE order_id = $1`,
+        [id]
+      );
 
-  try {
-    requested = decodeURIComponent(
-      pathname === "/"
-        ? "index.html"
-        : pathname.replace(/^\/+/, "")
-    );
-  } catch {
-    res.writeHead(400);
-    return res.end("Bad Request");
-  }
+      if (!result.rows.length) {
+        return sendJson(res, 404, {
+          success: false,
+          error: "Заявка не найдена"
+        });
+      }
 
-  // Protect admin.html from direct access
-  if (requested === "admin.html") {
-    res.writeHead(404);
-    return res.end("Not found");
-  }
-
-  const filePath = path.resolve(publicDir, requested);
-
-  if (
-    !filePath.startsWith(publicDir + path.sep) &&
-    filePath !== path.join(publicDir, "index.html")
-  ) {
-    res.writeHead(403);
-    return res.end("Forbidden");
-  }
-
-  fs.readFile(filePath, (error, data) => {
-    if (error) {
-      res.writeHead(404);
-      return res.end("Not found");
+      return sendJson(res, 200, {
+        success: true,
+        order: result.rows[0]
+      });
     }
+
+    if (pathname === "/api/admin/orders" && req.method === "GET") {
+      if (!requireAdmin(req, res)) return;
+
+      const result = await pool.query(
+        `SELECT order_id, player_id, uc, price, status, created_at
+         FROM orders ORDER BY created_at DESC LIMIT 500`
+      );
+
+      return sendJson(res, 200, {
+        success: true,
+        orders: result.rows
+      });
+    }
+
+    if (pathname === "/admin" || pathname === "/admin/") {
+      if (!requireAdmin(req, res)) return;
+
+      const file = path.join(publicDir, "admin.html");
+      res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+      return fs.createReadStream(file).pipe(res);
+    }
+
+    if (pathname === "/admin.html") {
+      res.writeHead(302, { Location: "/admin" });
+      return res.end();
+    }
+
+    let relativePath = pathname === "/" ? "index.html" : pathname.slice(1);
+    const file = safeFile(relativePath);
+
+    if (!file || !fs.existsSync(file) || !fs.statSync(file).isFile()) {
+      res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
+      return res.end("Страница не найдена");
+    }
+
+    const ext = path.extname(file).toLowerCase();
+    const types = {
+      ".html": "text/html; charset=utf-8",
+      ".css": "text/css; charset=utf-8",
+      ".js": "application/javascript; charset=utf-8",
+      ".png": "image/png",
+      ".jpg": "image/jpeg",
+      ".svg": "image/svg+xml",
+      ".ico": "image/x-icon"
+    };
 
     res.writeHead(200, {
-      "Content-Type":
-        contentTypes[path.extname(filePath)] ||
-        "application/octet-stream",
-      "X-Content-Type-Options": "nosniff",
-      "Referrer-Policy": "strict-origin-when-cross-origin",
-      "X-Frame-Options": "DENY",
-      "Cache-Control":
-        path.extname(filePath) === ".html"
-          ? "no-cache"
-          : "public, max-age=3600"
+      "Content-Type": types[ext] || "application/octet-stream"
     });
+    fs.createReadStream(file).pipe(res);
+  } catch (error) {
+    console.error("Server error:", error);
+    if (!res.headersSent) {
+      sendJson(res, 500, {
+        success: false,
+        error: "Внутренняя ошибка сервера"
+      });
+    }
+  }
+});
 
-    res.end(data);
+initializeDatabase()
+  .then(() => {
+    server.listen(PORT, () => {
+      console.log(`VechnyyUC server started on port ${PORT}`);
+    });
+  })
+  .catch(error => {
+    console.error("Database initialization failed:", error);
+    process.exit(1);
   });
-});
-
-server.listen(port, "0.0.0.0", () => {
-  console.log("VechnyyUC server started on port " + port);
-});
