@@ -23,9 +23,18 @@ const packages = [
   [81000, 84160]
 ];
 
+const PROFILE_KEY = "vechnyyuc_profile";
+const ORDERS_KEY = "vechnyyuc_orders";
+const REGISTRATION_KEY = "vechnyyuc_registration";
+
+// ================================
+// ХРАНЕНИЕ ДАННЫХ
+// ================================
+
 function getSavedOrders() {
   try {
-    return JSON.parse(localStorage.getItem("vechnyyuc_orders") || "[]");
+    const orders = JSON.parse(localStorage.getItem(ORDERS_KEY) || "[]");
+    return Array.isArray(orders) ? orders : [];
   } catch {
     return [];
   }
@@ -33,17 +42,390 @@ function getSavedOrders() {
 
 function saveOrder(order) {
   const orders = getSavedOrders();
-  orders.unshift(order);
-  localStorage.setItem("vechnyyuc_orders", JSON.stringify(orders));
+
+  if (!orders.some(item => item.order_id === order.order_id)) {
+    orders.unshift(order);
+  }
+
+  localStorage.setItem(ORDERS_KEY, JSON.stringify(orders));
 }
+
+function getProfile() {
+  try {
+    return JSON.parse(localStorage.getItem(PROFILE_KEY) || "{}");
+  } catch {
+    return {};
+  }
+}
+
+function getRegistrationDate() {
+  let date = localStorage.getItem(REGISTRATION_KEY);
+
+  if (!date) {
+    date = new Date().toISOString();
+    localStorage.setItem(REGISTRATION_KEY, date);
+  }
+
+  return new Date(date);
+}
+
+function formatDate(date) {
+  return new Date(date).toLocaleDateString("ru-RU", {
+    day: "2-digit",
+    month: "long",
+    year: "numeric"
+  });
+}
+
+// ================================
+// СТИЛИ PRO-КАБИНЕТА
+// ================================
+
+function addProStyles() {
+  if (document.getElementById("vechnyyProStyles")) return;
+
+  const style = document.createElement("style");
+  style.id = "vechnyyProStyles";
+
+  style.textContent = `
+    .pro-dashboard {
+      margin: 20px 0;
+      display: grid;
+      gap: 15px;
+    }
+
+    .pro-card {
+      position: relative;
+      overflow: hidden;
+      padding: 22px;
+      border-radius: 20px;
+      border: 1px solid rgba(255,55,65,.5);
+      background:
+        radial-gradient(circle at 90% 10%, rgba(255,40,55,.23), transparent 40%),
+        linear-gradient(140deg, #251014, #101010 75%);
+      box-shadow: 0 10px 35px rgba(0,0,0,.3);
+    }
+
+    .pro-card::after {
+      content: "PRO";
+      position: absolute;
+      right: -5px;
+      bottom: -25px;
+      font-size: 105px;
+      font-weight: 900;
+      color: rgba(255,255,255,.035);
+      pointer-events: none;
+    }
+
+    .pro-top {
+      display: flex;
+      align-items: center;
+      gap: 15px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .pro-avatar {
+      width: 65px;
+      height: 65px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 19px;
+      background: linear-gradient(135deg, #ff4652, #8b101b);
+      color: white;
+      font-size: 27px;
+      font-weight: 900;
+      box-shadow: 0 5px 20px #ff303b44;
+    }
+
+    .pro-name {
+      font-size: 20px;
+      font-weight: 900;
+      overflow-wrap: anywhere;
+    }
+
+    .pro-label {
+      display: inline-block;
+      margin-top: 6px;
+      padding: 5px 9px;
+      border-radius: 7px;
+      background: #ff303b22;
+      border: 1px solid #ff303b66;
+      color: #ff6972;
+      font-size: 10px;
+      font-weight: 900;
+      letter-spacing: 1px;
+    }
+
+    .pro-id {
+      position: relative;
+      z-index: 1;
+      margin-top: 20px;
+      color: #aaa;
+      font-size: 13px;
+      overflow-wrap: anywhere;
+    }
+
+    .pro-id strong {
+      color: white;
+    }
+
+    .pro-stats {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .pro-stat {
+      padding: 17px;
+      border-radius: 15px;
+      background: #151515;
+      border: 1px solid #303030;
+    }
+
+    .pro-stat-value {
+      font-size: 25px;
+      font-weight: 900;
+      color: #ff4652;
+    }
+
+    .pro-stat-label {
+      margin-top: 5px;
+      color: #999;
+      font-size: 12px;
+    }
+
+    .pro-achievements {
+      padding: 18px;
+      background: #151515;
+      border: 1px solid #303030;
+      border-radius: 16px;
+    }
+
+    .pro-achievements h3 {
+      margin: 0 0 15px;
+    }
+
+    .achievement-list {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .achievement {
+      padding: 13px 10px;
+      background: #202020;
+      border-radius: 12px;
+      border: 1px solid #353535;
+      font-size: 12px;
+    }
+
+    .achievement.locked {
+      opacity: .4;
+      filter: grayscale(1);
+    }
+
+    .achievement-icon {
+      display: block;
+      font-size: 24px;
+      margin-bottom: 7px;
+    }
+
+    .pro-registration {
+      color: #999;
+      font-size: 12px;
+      text-align: center;
+    }
+
+    .order-row {
+      margin: 12px 0;
+      padding: 15px;
+      background: #171717;
+      border: 1px solid #333;
+      border-radius: 14px;
+      overflow-wrap: anywhere;
+    }
+
+    .order-row .button {
+      display: block;
+      width: 100%;
+      margin-top: 9px;
+      text-align: center;
+    }
+
+    .pro-dashboard button {
+      cursor: pointer;
+    }
+
+    @media (max-width: 360px) {
+      .pro-card {
+        padding: 16px;
+      }
+
+      .pro-name {
+        font-size: 17px;
+      }
+    }
+  `;
+
+  document.head.append(style);
+}
+
+// ================================
+// PRO-КАБИНЕТ
+// ================================
+
+function renderProDashboard() {
+  addProStyles();
+
+  const accountSection = document.getElementById("account");
+
+  if (!accountSection) return;
+
+  let dashboard = document.getElementById("proDashboard");
+
+  if (!dashboard) {
+    dashboard = document.createElement("div");
+    dashboard.id = "proDashboard";
+    dashboard.className = "pro-dashboard";
+
+    const profilePanel = accountSection.querySelector(".panel");
+
+    if (profilePanel) {
+      profilePanel.prepend(dashboard);
+    } else {
+      accountSection.append(dashboard);
+    }
+  }
+
+  const profile = getProfile();
+  const orders = getSavedOrders();
+
+  const name = profile.name || "Игрок VechnyyUC";
+  const playerId = profile.playerId || "Не указан";
+
+  const initials = name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map(word => word[0].toUpperCase())
+    .join("") || "V";
+
+  const orderCount = orders.length;
+
+  const level = orderCount >= 10
+    ? "АКТИВНЫЙ ИГРОК"
+    : orderCount >= 3
+      ? "ПОСТОЯННЫЙ ИГРОК"
+      : "НОВЫЙ ИГРОК";
+
+  const achievements = [
+    {
+      icon: "👋",
+      name: "Первый визит",
+      unlocked: true
+    },
+    {
+      icon: "📝",
+      name: "Первая заявка",
+      unlocked: orderCount >= 1
+    },
+    {
+      icon: "🔥",
+      name: "Три заявки",
+      unlocked: orderCount >= 3
+    },
+    {
+      icon: "👑",
+      name: "Десять заявок",
+      unlocked: orderCount >= 10
+    }
+  ];
+
+  const registrationDate = getRegistrationDate();
+
+  dashboard.innerHTML = `
+    <div class="pro-card">
+      <div class="pro-top">
+        <div class="pro-avatar">${escapeHTML(initials)}</div>
+
+        <div>
+          <div class="pro-name">${escapeHTML(name)}</div>
+          <div class="pro-label">VECHNYYUC PRO</div>
+        </div>
+      </div>
+
+      <div class="pro-id">
+        PLAYER ID: <strong>${escapeHTML(playerId)}</strong>
+      </div>
+
+      <div class="pro-id">
+        УРОВЕНЬ: <strong>${level}</strong>
+      </div>
+    </div>
+
+    <div class="pro-stats">
+      <div class="pro-stat">
+        <div class="pro-stat-value">${orderCount}</div>
+        <div class="pro-stat-label">Мои тестовые заявки</div>
+      </div>
+
+      <div class="pro-stat">
+        <div class="pro-stat-value">${achievements.filter(a => a.unlocked).length}</div>
+        <div class="pro-stat-label">Открытые достижения</div>
+      </div>
+    </div>
+
+    <div class="pro-achievements">
+      <h3>🏆 Мои достижения</h3>
+
+      <div class="achievement-list">
+        ${achievements.map(item => `
+          <div class="achievement ${item.unlocked ? "" : "locked"}">
+            <span class="achievement-icon">${item.icon}</span>
+            <strong>${item.name}</strong>
+            <div>${item.unlocked ? "Открыто" : "Пока закрыто"}</div>
+          </div>
+        `).join("")}
+      </div>
+    </div>
+
+    <div class="pro-registration">
+      В этом браузере с ${formatDate(registrationDate)}
+    </div>
+  `;
+}
+
+// ================================
+// ЗАЩИТА ТЕКСТА В HTML
+// ================================
+
+function escapeHTML(value) {
+  return String(value).replace(/[&<>"']/g, char => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#039;"
+  })[char]);
+}
+
+// ================================
+// ИСТОРИЯ ЗАЯВОК
+// ================================
 
 function renderOrders() {
   const orders = getSavedOrders();
+
+  if (!myOrdersElement) return;
 
   myOrdersElement.replaceChildren();
 
   if (!orders.length) {
     myOrdersElement.textContent = "Пока заявок нет.";
+    renderProDashboard();
     return;
   }
 
@@ -57,22 +439,32 @@ function renderOrders() {
     const id = document.createElement("p");
     id.textContent = `Номер: ${order.order_id}`;
 
-    const link = document.createElement("a");
-    link.className = "button";
-    link.href = `/track.html?id=${encodeURIComponent(order.order_id)}`;
-    link.textContent = "Отследить заявку";
-
     const paymentLink = document.createElement("a");
     paymentLink.className = "button";
-    paymentLink.href = `/payment.html?order=${encodeURIComponent(order.order_id)}`;
+    paymentLink.href =
+      `/payment.html?order=${encodeURIComponent(order.order_id)}`;
     paymentLink.textContent = "Тестовая оплата";
+
+    const link = document.createElement("a");
+    link.className = "button";
+    link.href =
+      `/track.html?id=${encodeURIComponent(order.order_id)}`;
+    link.textContent = "Отследить заявку";
 
     row.append(title, id, paymentLink, link);
     myOrdersElement.append(row);
   });
+
+  renderProDashboard();
 }
 
+// ================================
+// КАТАЛОГ
+// ================================
+
 function renderPackages() {
+  if (!productsElement) return;
+
   productsElement.replaceChildren();
 
   packages.forEach(([uc, price]) => {
@@ -95,11 +487,12 @@ function renderPackages() {
     button.textContent = "Создать тестовую заявку";
 
     button.addEventListener("click", async () => {
-      const playerId = document.getElementById("playerId").value.trim();
+      const playerIdElement = document.getElementById("playerId");
+      const playerId = playerIdElement.value.trim();
 
       if (!/^\d{5,20}$/.test(playerId)) {
         alert("Сначала введи Player ID: от 5 до 20 цифр.");
-        document.getElementById("playerId").focus();
+        playerIdElement.focus();
         return;
       }
 
@@ -109,14 +502,20 @@ function renderPackages() {
       try {
         const response = await fetch("/api/orders", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: {
+            "Content-Type": "application/json"
+          },
           body: JSON.stringify({ playerId, uc })
         });
 
         const data = await response.json();
 
         if (!response.ok || !data.success || !data.order) {
-          throw new Error(data.error || data.message || "Не удалось создать заявку");
+          throw new Error(
+            data.error ||
+            data.message ||
+            "Не удалось создать заявку"
+          );
         }
 
         saveOrder(data.order);
@@ -124,6 +523,7 @@ function renderPackages() {
 
         location.href =
           `/payment.html?order=${encodeURIComponent(data.order.order_id)}`;
+
       } catch (error) {
         alert(error.message);
         button.disabled = false;
@@ -136,32 +536,64 @@ function renderPackages() {
   });
 }
 
-document.getElementById("saveProfile").addEventListener("click", () => {
-  const name = document.getElementById("playerName").value.trim();
-  const playerId = document.getElementById("playerId").value.trim();
+// ================================
+// СОХРАНЕНИЕ ПРОФИЛЯ
+// ================================
 
-  if (playerId && !/^\d{5,20}$/.test(playerId)) {
+const saveProfileButton = document.getElementById("saveProfile");
+
+if (saveProfileButton) {
+  saveProfileButton.addEventListener("click", () => {
+    const name = document.getElementById("playerName").value.trim();
+    const playerId = document.getElementById("playerId").value.trim();
+
+    if (playerId && !/^\d{5,20}$/.test(playerId)) {
+      profileMessage.textContent =
+        "Player ID должен содержать от 5 до 20 цифр.";
+      return;
+    }
+
+    if (name.length > 30) {
+      profileMessage.textContent =
+        "Имя не должно быть длиннее 30 символов.";
+      return;
+    }
+
+    localStorage.setItem(
+      PROFILE_KEY,
+      JSON.stringify({ name, playerId })
+    );
+
+    getRegistrationDate();
+
     profileMessage.textContent =
-      "Player ID должен содержать от 5 до 20 цифр.";
-    return;
-  }
+      "Профиль сохранён на этом устройстве.";
 
-  localStorage.setItem(
-    "vechnyyuc_profile",
-    JSON.stringify({ name, playerId })
-  );
+    renderProDashboard();
+  });
+}
 
-  profileMessage.textContent = "Профиль сохранён на этом устройстве.";
-});
+// ================================
+// ЗАГРУЗКА ПРОФИЛЯ
+// ================================
 
 try {
-  const profile = JSON.parse(
-    localStorage.getItem("vechnyyuc_profile") || "{}"
-  );
+  const profile = getProfile();
 
-  document.getElementById("playerName").value = profile.name || "";
-  document.getElementById("playerId").value = profile.playerId || "";
-} catch {}
+  const nameInput = document.getElementById("playerName");
+  const idInput = document.getElementById("playerId");
 
+  if (nameInput) nameInput.value = profile.name || "";
+  if (idInput) idInput.value = profile.playerId || "";
+} catch (error) {
+  console.error("Ошибка загрузки профиля:", error);
+}
+
+// ================================
+// ЗАПУСК
+// ================================
+
+getRegistrationDate();
 renderPackages();
 renderOrders();
+renderProDashboard();
