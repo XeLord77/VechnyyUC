@@ -1,6 +1,6 @@
 
 <!doctype html>
-<html lang="ru">
+<html lang="ru" class="loader-active">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -10,35 +10,51 @@
 
   <title>VechnyyUC — UC каталог</title>
 
-  <link rel="stylesheet" href="/style.css?v=6">
-  <link rel="stylesheet" href="/effects.css?v=3">
-
+  <!-- Заставка включается до загрузки CSS -->
   <style>
-    /* Экран загрузки */
+    html.loader-active,
+    html.loader-active body {
+      background: #090909 !important;
+      overflow: hidden !important;
+    }
+
+    html.loader-active body > *:not(#siteLoader) {
+      visibility: hidden !important;
+    }
+
     #siteLoader {
-      position: fixed;
-      inset: 0;
-      z-index: 99999;
+      position: fixed !important;
+      inset: 0 !important;
+      width: 100% !important;
+      height: 100vh !important;
+      height: 100dvh !important;
+      z-index: 2147483647 !important;
       display: flex;
       align-items: center;
       justify-content: center;
       flex-direction: column;
-      background: #090909;
-      transition: opacity .55s ease, visibility .55s ease;
+      background: #090909 !important;
+      opacity: 1;
+      visibility: visible;
+      transition: opacity .85s ease, visibility .85s ease;
     }
 
     #siteLoader.hidden {
-      opacity: 0;
-      visibility: hidden;
-      pointer-events: none;
+      opacity: 0 !important;
+      visibility: hidden !important;
+      pointer-events: none !important;
+    }
+
+    html.loader-active body {
+      padding-bottom: 0 !important;
     }
 
     .loader-logo {
-      font-size: 38px;
+      color: #fff;
+      font-size: 39px;
       font-weight: 900;
       letter-spacing: 3px;
-      color: white;
-      animation: logoPulse 1.4s infinite ease-in-out;
+      animation: logoPulse 1.5s ease-in-out infinite;
     }
 
     .loader-logo span {
@@ -46,9 +62,9 @@
     }
 
     .loader-spinner {
-      width: 43px;
-      height: 43px;
-      margin-top: 27px;
+      width: 48px;
+      height: 48px;
+      margin-top: 28px;
       border: 4px solid rgba(255,255,255,.12);
       border-top-color: #ff303b;
       border-radius: 50%;
@@ -56,10 +72,10 @@
     }
 
     .loader-text {
-      margin-top: 18px;
+      margin-top: 20px;
       color: #aaa;
       font-size: 12px;
-      letter-spacing: 3px;
+      letter-spacing: 4px;
     }
 
     @keyframes loaderSpin {
@@ -67,8 +83,14 @@
     }
 
     @keyframes logoPulse {
-      0%, 100% { opacity: .65; transform: scale(.97); }
-      50% { opacity: 1; transform: scale(1.04); }
+      0%, 100% {
+        opacity: .65;
+        transform: scale(.97);
+      }
+      50% {
+        opacity: 1;
+        transform: scale(1.04);
+      }
     }
 
     /* Нижняя навигация */
@@ -111,12 +133,11 @@
       box-shadow: inset 0 0 0 1px rgba(255,48,59,.35);
     }
 
-    .bottom-navigation .nav-icon {
+    .nav-icon {
       font-size: 21px;
       line-height: 1;
     }
 
-    /* Чтобы панель не закрывала содержимое */
     body {
       padding-bottom: 110px;
     }
@@ -135,16 +156,24 @@
     }
 
     @media (prefers-reduced-motion: reduce) {
-      html { scroll-behavior: auto; }
-      .loader-logo { animation: none; }
-      .loader-spinner { animation-duration: 2s; }
+      .loader-logo,
+      .loader-spinner {
+        animation-duration: 2s;
+      }
     }
   </style>
+
+  <script>
+    document.documentElement.classList.add("loader-active");
+  </script>
+
+  <link rel="stylesheet" href="/style.css?v=6">
+  <link rel="stylesheet" href="/effects.css?v=4">
 </head>
 
 <body>
 
-<!-- Экран загрузки -->
+<!-- ПОЛНОЭКРАННАЯ ЗАГРУЗКА -->
 <div id="siteLoader" role="status" aria-label="Загрузка сайта">
   <div class="loader-logo">VECHNYY<span>UC</span></div>
   <div class="loader-spinner"></div>
@@ -284,7 +313,7 @@
   © 2026 VechnyyUC · DEMO PROJECT
 </footer>
 
-<!-- Закреплённая нижняя навигация -->
+<!-- Нижняя панель -->
 <nav class="bottom-navigation" aria-label="Основная навигация">
 
   <a href="#catalog" data-section="catalog">
@@ -297,37 +326,44 @@
     <span>Профиль</span>
   </a>
 
-  <a
-    href="/support.html"
-    data-section="support"
-  >
+  <a href="/support.html" data-section="support">
     <span class="nav-icon">💬</span>
     <span>Поддержка</span>
   </a>
 
 </nav>
 
+<!-- Основные скрипты -->
 <script src="/app.js?v=5" defer></script>
 <script src="/snow.js?v=1" defer></script>
 <script src="/background.js?v=1" defer></script>
 
 <script>
-  // Скрытие экрана загрузки
-  window.addEventListener("load", function () {
-    const loader = document.getElementById("siteLoader");
+  // Полноэкранная заставка
+  const loader = document.getElementById("siteLoader");
+  let loaderHidden = false;
+
+  function hideLoader() {
+    if (loaderHidden) return;
+
+    loaderHidden = true;
+
+    loader.classList.add("hidden");
+    document.documentElement.classList.remove("loader-active");
 
     setTimeout(function () {
-      loader.classList.add("hidden");
-    }, 350);
+      loader.style.display = "none";
+    }, 900);
+  }
+
+  window.addEventListener("load", function () {
+    setTimeout(hideLoader, 600);
   });
 
-  // Защита от бесконечной заставки при медленной загрузке
-  setTimeout(function () {
-    const loader = document.getElementById("siteLoader");
-    if (loader) loader.classList.add("hidden");
-  }, 10000);
+  // Защита от бесконечной заставки
+  setTimeout(hideLoader, 10000);
 
-  // Подсветка текущего раздела
+  // Нижняя навигация
   const navigationLinks = document.querySelectorAll(
     ".bottom-navigation a[data-section]"
   );
