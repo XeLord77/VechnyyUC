@@ -58,4 +58,15 @@ payButton.addEventListener("click", () => {
     "Отправьте чек и номер заказа в поддержку. Мы проверим поступление.";
 });
 
+const copyButton = document.getElementById("copyPhone");
+
+copyButton.addEventListener("click", async () => {
+  try {
+    await navigator.clipboard.writeText("89009659911");
+    copyButton.textContent = "Номер скопирован";
+  } catch {
+    copyButton.textContent = "Номер: 89009659911";
+  }
+});
+
 loadOrder();
