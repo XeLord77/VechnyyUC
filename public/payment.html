@@ -5,20 +5,109 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Оплата — VechnyyUC</title>
-
   <link rel="stylesheet" href="/style.css?v=6">
   <link rel="stylesheet" href="/effects.css?v=3">
-</head>
-<body>
 
-  <main class="container">
+  <style>
+    .payment-container {
+      max-width: 650px;
+      margin: 35px auto;
+      padding: 20px;
+    }
+
+    .payment-card {
+      background: rgba(25, 25, 30, 0.96);
+      border: 1px solid rgba(255, 60, 60, 0.35);
+      border-radius: 18px;
+      padding: 24px;
+      margin: 18px 0;
+    }
+
+    .payment-method {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 16px;
+      margin: 12px 0;
+      border: 1px solid #555;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .payment-method:has(input:checked) {
+      border-color: #ff4545;
+      background: rgba(255, 50, 50, 0.12);
+    }
+
+    .payment-method input {
+      accent-color: #ff4545;
+      width: 18px;
+      height: 18px;
+    }
+
+    .method-icon {
+      font-size: 27px;
+    }
+
+    .method-description {
+      color: #aaa;
+      font-size: 13px;
+      margin-top: 4px;
+    }
+
+    .payment-total {
+      display: flex;
+      justify-content: space-between;
+      font-size: 21px;
+      font-weight: bold;
+      margin-top: 20px;
+    }
+
+    .demo-notice {
+      padding: 13px;
+      background: rgba(255, 170, 0, 0.12);
+      border: 1px solid rgba(255, 170, 0, 0.4);
+      border-radius: 10px;
+      color: #ffd27a;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    #payButton {
+      width: 100%;
+      margin-top: 20px;
+      padding: 16px;
+      border: none;
+      border-radius: 12px;
+      background: #e52e35;
+      color: white;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    #payButton:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    #paymentMessage {
+      margin-top: 15px;
+      text-align: center;
+    }
+  </style>
+</head>
+
+<body>
+  <main class="payment-container">
     <section class="hero">
-      <h1>Оплата заказа</h1>
-      <p>VechnyyUC — демонстрационная версия</p>
+      <h1>VechnyyUC</h1>
+      <p>Безопасное оформление заказа</p>
     </section>
 
-    <section class="card">
-      <h2>Информация о заказе</h2>
+    <section class="payment-card">
+      <h2>Ваш заказ</h2>
 
       <p>Номер заказа:</p>
       <strong id="orderId">Загрузка...</strong>
@@ -26,15 +115,50 @@
       <p>Количество UC:</p>
       <strong id="orderUC">—</strong>
 
-      <p>Стоимость:</p>
-      <strong id="orderPrice">—</strong>
+      <div class="payment-total">
+        <span>Итого:</span>
+        <span id="orderPrice">—</span>
+      </div>
+    </section>
 
-      <hr>
+    <section class="payment-card">
+      <h2>Способ оплаты</h2>
+      <p>Выберите демонстрационный способ:</p>
 
-      <p>
-        Это демонстрационная оплата.
-        Реальные деньги не списываются, UC не выдаются.
-      </p>
+      <label class="payment-method">
+        <input type="radio" name="paymentMethod" value="card" checked>
+        <span class="method-icon">💳</span>
+        <span>
+          <strong>Банковская карта</strong>
+          <div class="method-description">Демонстрационный режим</div>
+        </span>
+      </label>
+
+      <label class="payment-method">
+        <input type="radio" name="paymentMethod" value="sbp">
+        <span class="method-icon">📱</span>
+        <span>
+          <strong>СБП</strong>
+          <div class="method-description">Демонстрационный режим</div>
+        </span>
+      </label>
+
+      <label class="payment-method">
+        <input type="radio" name="paymentMethod" value="other">
+        <span class="method-icon">🌐</span>
+        <span>
+          <strong>Другой способ</strong>
+          <div class="method-description">Демонстрационный режим</div>
+        </span>
+      </label>
+    </section>
+
+    <section class="payment-card">
+      <div class="demo-notice">
+        Внимание! Это тестовая платёжная страница.
+        Реальные деньги не списываются, банковские данные
+        не запрашиваются, UC не выдаются.
+      </div>
 
       <button id="payButton" disabled>
         Подтвердить тестовую оплату
@@ -43,11 +167,11 @@
       <p id="paymentMessage"></p>
     </section>
 
-    <p>
-      <a href="/">Вернуться на главную</a>
+    <p style="text-align:center">
+      <a href="/">← Вернуться на главную</a>
     </p>
   </main>
 
-  <script src="/payment.js?v=1" defer></script>
+  <script src="/payment.js?v=2" defer></script>
 </body>
 </html>
