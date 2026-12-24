@@ -1,6 +1,6 @@
 
 <!DOCTYPE html>
-<html lang="ru" class="loader-active">
+<html lang="ru">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -15,30 +15,42 @@
 
     html {
       scroll-behavior: smooth;
-      scroll-padding-top: 85px;
+      scroll-padding-top: 25px;
     }
 
     body {
-      padding-bottom: 105px;
+      margin: 0;
+      padding-top: 0;
+      padding-bottom: 110px;
     }
 
+    /* ЭКРАН ЗАГРУЗКИ */
     #siteLoader {
-      position: fixed;
-      inset: 0;
-      z-index: 999999;
+      position: fixed !important;
+      inset: 0 !important;
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      z-index: 2147483647 !important;
+
       display: flex;
       align-items: center;
       justify-content: center;
       flex-direction: column;
       gap: 18px;
+
       background: #100809;
       color: white;
+
+      opacity: 1;
+      visibility: visible;
       transition: opacity .5s ease, visibility .5s ease;
     }
 
     #siteLoader.hidden {
       opacity: 0;
       visibility: hidden;
+      pointer-events: none;
     }
 
     .loader-logo {
@@ -46,6 +58,7 @@
       font-weight: 900;
       color: #ff4652;
       letter-spacing: 2px;
+      text-align: center;
     }
 
     .loader-spinner {
@@ -61,14 +74,17 @@
       to { transform: rotate(360deg); }
     }
 
+    /* НИЖНЯЯ НАВИГАЦИЯ */
     .bottom-navigation {
       position: fixed !important;
       left: 50% !important;
       right: auto !important;
       bottom: max(12px, env(safe-area-inset-bottom)) !important;
       transform: translateX(-50%) !important;
+
       width: calc(100% - 24px) !important;
       max-width: 500px !important;
+
       z-index: 2147483000 !important;
 
       display: grid !important;
@@ -78,6 +94,7 @@
       padding: 10px 7px;
       border-radius: 18px;
       border: 1px solid #ff465255;
+
       background: rgba(15, 10, 11, .96);
       box-shadow: 0 8px 30px #0009;
       backdrop-filter: blur(15px);
@@ -90,8 +107,10 @@
       align-items: center;
       flex-direction: column;
       gap: 5px;
+
       padding: 9px 2px;
       border-radius: 12px;
+
       color: #ddd;
       text-decoration: none;
       font-size: 11px;
@@ -111,7 +130,7 @@
     }
 
     #myOrders {
-      scroll-margin-top: 100px;
+      scroll-margin-top: 25px;
     }
 
     @media(max-width: 360px) {
@@ -126,40 +145,22 @@
     }
   </style>
 
-  <script>
-    document.documentElement.classList.add("loader-active");
-  </script>
-
   <link rel="stylesheet" href="/style.css?v=6">
-  <link rel="stylesheet" href="/effects.css?v=4">
+  <link rel="stylesheet" href="/effects.css?v=5">
 </head>
 
 <body>
 
-  <!-- ЗАГРУЗКА -->
+  <!-- ЭКРАН ЗАГРУЗКИ -->
   <div id="siteLoader">
     <div class="loader-logo">VECHNYYUC</div>
     <div class="loader-spinner"></div>
     <div>Загрузка проекта...</div>
   </div>
 
-  <!-- ШАПКА -->
-  <header class="header">
-    <div class="wrap">
-      <a href="#" class="logo">VECHNYYUC</a>
-
-      <nav class="nav">
-        <a href="#catalog">Каталог</a>
-        <a href="#account">Профиль</a>
-        <a href="#myOrders">Заказы</a>
-        <a href="/support.html">Поддержка</a>
-      </nav>
-    </div>
-  </header>
-
-  <!-- ГЛАВНЫЙ ЭКРАН -->
   <main>
 
+    <!-- ГЛАВНЫЙ ЭКРАН -->
     <section class="hero">
       <div class="wrap">
         <p class="eyebrow">PUBG MOBILE PROJECT</p>
@@ -168,9 +169,7 @@
           VECHNYY<span>UC</span>
         </h1>
 
-        <p>
-          Добро пожаловать в VechnyyUC!
-        </p>
+        <p>Добро пожаловать в VechnyyUC!</p>
 
         <a href="#catalog" class="button">
           Открыть каталог
@@ -183,9 +182,7 @@
       <p class="eyebrow">UC CATALOG</p>
       <h2>Каталог UC</h2>
 
-      <p>
-        Выбери демонстрационный пакет.
-      </p>
+      <p>Выбери демонстрационный пакет.</p>
 
       <div id="products" class="products">
         Загрузка каталога...
@@ -256,7 +253,7 @@
 
   </main>
 
-  <!-- БЫСТРАЯ НАВИГАЦИЯ -->
+  <!-- НИЖНЯЯ ПАНЕЛЬ -->
   <nav class="bottom-navigation" aria-label="Основная навигация">
 
     <a href="#catalog" data-section="catalog">
@@ -287,7 +284,7 @@
   <script src="/background.js?v=1" defer></script>
 
   <script>
-    // Скрытие экрана загрузки
+    // Скрываем экран загрузки после полной загрузки
     window.addEventListener("load", () => {
       setTimeout(() => {
         const loader = document.getElementById("siteLoader");
@@ -295,12 +292,10 @@
         if (loader) {
           loader.classList.add("hidden");
         }
-
-        document.documentElement.classList.remove("loader-active");
-      }, 500);
+      }, 700);
     });
 
-    // Подсветка активного раздела
+    // Подсветка активной кнопки
     document.querySelectorAll(
       '.bottom-navigation a[data-section]'
     ).forEach(link => {
@@ -313,7 +308,7 @@
       });
     });
 
-    // Кнопка "Заказы" прокручивает к списку заявок
+    // Быстрый переход к заказам
     document.querySelector(
       '.bottom-navigation a[data-section="myOrders"]'
     )?.addEventListener("click", () => {
