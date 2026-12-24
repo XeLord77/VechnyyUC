@@ -1,3 +1,4 @@
+
 const http = require("http");
 const https = require("https");
 const fs = require("fs");
@@ -15,7 +16,7 @@ const TELEGRAM_BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN || "";
 const TELEGRAM_CHAT_ID = process.env.TELEGRAM_CHAT_ID || "";
 
 if (!process.env.DATABASE_URL) {
-  console.error("DATABASE_URL is missing. Add PostgreSQL in Render.");
+  console.error("DATABASE_URL is missing.");
   process.exit(1);
 }
 
@@ -57,13 +58,16 @@ function sendJson(res, status, data) {
 function readJson(req) {
   return new Promise((resolve, reject) => {
     let body = "";
+
     req.on("data", chunk => {
       body += chunk;
+
       if (body.length > 10000) {
         reject(new Error("Request too large"));
         req.destroy();
       }
     });
+
     req.on("end", () => {
       try {
         resolve(JSON.parse(body || "{}"));
@@ -71,6 +75,7 @@ function readJson(req) {
         reject(new Error("Invalid JSON"));
       }
     });
+
     req.on("error", reject);
   });
 }
@@ -82,6 +87,7 @@ function checkAdmin(req) {
   if (!header.startsWith("Basic ")) return false;
 
   let decoded;
+
   try {
     decoded = Buffer.from(header.slice(6), "base64").toString();
   } catch {
@@ -110,6 +116,7 @@ function requireAdmin(req, res) {
     "WWW-Authenticate": 'Basic realm="VechnyyUC Admin"',
     "Content-Type": "text/plain; charset=utf-8"
   });
+
   res.end("Требуется вход администратора");
   return false;
 }
@@ -135,13 +142,17 @@ function sendTelegramMessage(message) {
       }
     }, response => {
       let result = "";
+
       response.on("data", chunk => result += chunk);
+
       response.on("end", () => {
         try {
           const parsed = JSON.parse(result);
+
           if (!parsed.ok) {
             return reject(new Error(parsed.description || "Telegram error"));
           }
+
           resolve();
         } catch (error) {
           reject(error);
@@ -162,7 +173,23 @@ async function notifyNewOrder(order) {
     `Player ID: ${order.player_id}\n` +
     `Пакет: ${order.uc} UC\n` +
     `Демо-цена: ${order.price}\n` +
-    "Статус: Ожидает обработки (демо)";
+    "Статус: Ожидает тестовой оплаты";
+
+  try {
+    await sendTelegramMessage(message);
+  } catch (error) {
+    console.error("Telegram notification failed:", error.message);
+  }
+}
+
+async function notifyDemoPayment(order) {
+  const message =
+    "🧪 Тестовая оплата VechnyyUC\n\n" +
+    `Номер: ${order.order_id}\n` +
+    `Пакет: ${order.uc} UC\n` +
+    `Демо-цена: ${order.price}\n` +
+    "Статус: Оплачено (DEMO)\n" +
+    "Реальные деньги не списывались. UC не выдавались.";
 
   try {
     await sendTelegramMessage(message);
@@ -182,12 +209,16 @@ async function initializeDatabase() {
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     )
   `);
+
   console.log("Database ready");
 }
 
 function safeFile(filePath) {
   const resolved = path.resolve(publicDir, filePath);
-  return resolved.startsWith(publicDir + path.sep) ? resolved : null;
+
+  return resolved.startsWith(publicDir + path.sep)
+    ? resolved
+    : null;
 }
 
 const server = http.createServer(async (req, res) => {
@@ -200,11 +231,16 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (pathname === "/api/packages" && req.method === "GET") {
-      return sendJson(res, 200, { success: true, packages });
+      return sendJson(res, 200, {
+        success: true,
+        packages
+      });
     }
 
+    // Создание тестовой заявки
     if (pathname === "/api/orders" && req.method === "POST") {
       const body = await readJson(req);
+
       const playerId = String(body.playerId || "").trim();
       const uc = Number(body.uc);
 
@@ -231,7 +267,8 @@ const server = http.createServer(async (req, res) => {
       };
 
       const result = await pool.query(
-        `INSERT INTO orders (order_id, player_id, uc, price, status)
+        `INSERT INTO orders
+          (order_id, player_id, uc, price, status)
          VALUES ($1, $2, $3, $4, $5)
          RETURNING order_id, player_id, uc, price, status, created_at`,
         [
@@ -252,8 +289,15 @@ const server = http.createServer(async (req, res) => {
       });
     }
 
-    if (pathname.startsWith("/api/orders/") && req.method === "GET") {
-      const id = pathname.slice("/api/orders/".length).trim();
+    // Подтверждение тестовой оплаты
+    if (
+      pathname.startsWith("/api/orders/") &&
+      pathname.endsWith("/demo-pay") &&
+      req.method === "POST"
+    ) {
+      const id = pathname
+        .slice("/api/orders/".length, -"/demo-pay".length)
+        .trim();
 
       if (!id || id.length > 100) {
         return sendJson(res, 400, {
@@ -263,8 +307,65 @@ const server = http.createServer(async (req, res) => {
       }
 
       const result = await pool.query(
+        `UPDATE orders
+         SET status = 'demo_paid'
+         WHERE order_id = $1
+           AND status = 'demo_pending'
+         RETURNING order_id, player_id, uc, price, status, created_at`,
+        [id]
+      );
+
+      if (!result.rows.length) {
+        const existing = await pool.query(
+          `SELECT order_id, status
+           FROM orders
+           WHERE order_id = $1`,
+          [id]
+        );
+
+        if (!existing.rows.length) {
+          return sendJson(res, 404, {
+            success: false,
+            error: "Заявка не найдена"
+          });
+        }
+
+        return sendJson(res, 409, {
+          success: false,
+          error: "Заявка уже обработана или не ожидает оплаты"
+        });
+      }
+
+      const order = result.rows[0];
+
+      notifyDemoPayment(order);
+
+      return sendJson(res, 200, {
+        success: true,
+        demo: true,
+        message: "Тестовая оплата подтверждена",
+        order
+      });
+    }
+
+    // Получение заявки
+    if (
+      pathname.startsWith("/api/orders/") &&
+      req.method === "GET"
+    ) {
+      const id = pathname.slice("/api/orders/".length).trim();
+
+      if (!id || id.length > 100 || id.endsWith("/demo-pay")) {
+        return sendJson(res, 400, {
+          success: false,
+          error: "Неверный номер заявки"
+        });
+      }
+
+      const result = await pool.query(
         `SELECT order_id, player_id, uc, price, status, created_at
-         FROM orders WHERE order_id = $1`,
+         FROM orders
+         WHERE order_id = $1`,
         [id]
       );
 
@@ -281,12 +382,15 @@ const server = http.createServer(async (req, res) => {
       });
     }
 
+    // Администратор: список заявок
     if (pathname === "/api/admin/orders" && req.method === "GET") {
       if (!requireAdmin(req, res)) return;
 
       const result = await pool.query(
         `SELECT order_id, player_id, uc, price, status, created_at
-         FROM orders ORDER BY created_at DESC LIMIT 500`
+         FROM orders
+         ORDER BY created_at DESC
+         LIMIT 500`
       );
 
       return sendJson(res, 200, {
@@ -299,7 +403,11 @@ const server = http.createServer(async (req, res) => {
       if (!requireAdmin(req, res)) return;
 
       const file = path.join(publicDir, "admin.html");
-      res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+
+      res.writeHead(200, {
+        "Content-Type": "text/html; charset=utf-8"
+      });
+
       return fs.createReadStream(file).pipe(res);
     }
 
@@ -308,15 +416,22 @@ const server = http.createServer(async (req, res) => {
       return res.end();
     }
 
-    let relativePath = pathname === "/" ? "index.html" : pathname.slice(1);
+    let relativePath = pathname === "/"
+      ? "index.html"
+      : pathname.slice(1);
+
     const file = safeFile(relativePath);
 
     if (!file || !fs.existsSync(file) || !fs.statSync(file).isFile()) {
-      res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
+      res.writeHead(404, {
+        "Content-Type": "text/plain; charset=utf-8"
+      });
+
       return res.end("Страница не найдена");
     }
 
     const ext = path.extname(file).toLowerCase();
+
     const types = {
       ".html": "text/html; charset=utf-8",
       ".css": "text/css; charset=utf-8",
@@ -330,9 +445,12 @@ const server = http.createServer(async (req, res) => {
     res.writeHead(200, {
       "Content-Type": types[ext] || "application/octet-stream"
     });
+
     fs.createReadStream(file).pipe(res);
+
   } catch (error) {
     console.error("Server error:", error);
+
     if (!res.headersSent) {
       sendJson(res, 500, {
         success: false,
