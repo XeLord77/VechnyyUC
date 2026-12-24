@@ -87,7 +87,7 @@ function showOrder(order, demo) {
     const link = document.createElement("a");
     link.href = "/payment.html?order=" + encodeURIComponent(order.order_id);
     link.textContent =
-      "Перейти к оплате (если уже оплатили, подождите обновления статуса)";
+      "Реквизиты для оплаты (если уже оплатили, ждите проверки)";
     result.append(link);
   }
 }
