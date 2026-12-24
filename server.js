@@ -1210,6 +1210,17 @@ initializeDatabase()
   .then(() => {
     server.listen(PORT, () => {
       console.log(`VechnyyUC server started on port ${PORT}`);
+
+      setupBotCommands()
+        .then(() => {
+          console.log("Telegram commands configured");
+        })
+        .catch(error => {
+          console.error(
+            "Telegram commands error:",
+            error.message
+          );
+        });
     });
   })
   .catch(error => {
