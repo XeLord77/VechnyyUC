@@ -423,7 +423,23 @@ async function handleBotCallback(query) {
   });
 
   if (data === "menu") return botMenu(chatId);
-  if (data === "catalog") return botCatalog(chatId);
+  if (data === "catalog") {
+  console.log("CATALOG: opening", chatId);
+
+  try {
+    await botCatalog(chatId);
+    console.log("CATALOG: opened successfully");
+  } catch (error) {
+    console.error("CATALOG ERROR:", error.stack || error.message);
+
+    await sendTelegramMessage(
+      chatId,
+      "Ошибка открытия каталога. Посмотри журнал сервера."
+    );
+  }
+
+  return;
+}
   if (data === "cart") return botCart(chatId);
   if (data === "orders") return botOrders(chatId);
 
