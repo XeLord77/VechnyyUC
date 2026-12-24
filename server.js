@@ -739,6 +739,8 @@ const server = http.createServer(async (req, res) => {
       const update = await readJson(req);
 
       if (update.callback_query) {
+        console.log("BOT BUTTON PRESSED:", update.callback_query.data);
+        
         try {
           await handleBotCallback(update.callback_query);
         } catch (error) {
