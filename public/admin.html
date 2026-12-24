@@ -1,219 +1,79 @@
-
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8">
+  <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>VECHNYYUC — Admin</title>
-  <style>
-    * { box-sizing: border-box; }
-
-    body {
-      margin: 0;
-      padding: 24px;
-      background: #101010;
-      color: white;
-      font-family: Arial, sans-serif;
-    }
-
-    .panel {
-      max-width: 1000px;
-      margin: auto;
-    }
-
-    h1 { color: #ff3030; }
-
-    .muted { color: #aaa; }
-
-    .toolbar {
-      display: flex;
-      gap: 10px;
-      flex-wrap: wrap;
-      margin: 20px 0;
-    }
-
-    input, select, button {
-      padding: 12px;
-      border-radius: 8px;
-      border: 1px solid #444;
-      background: #202020;
-      color: white;
-      font-size: 15px;
-    }
-
-    input { flex: 1; min-width: 200px; }
-
-    button {
-      background: #c90000;
-      border: 0;
-      cursor: pointer;
-    }
-
-    button:disabled {
-      opacity: .6;
-      cursor: wait;
-    }
-
-    .order {
-      background: #202020;
-      border: 1px solid #383838;
-      border-radius: 12px;
-      padding: 16px;
-      margin-bottom: 12px;
-      overflow-wrap: anywhere;
-    }
-
-    .status { color: #ffb347; }
-
-    #count {
-      padding: 12px;
-      background: #202020;
-      border-radius: 8px;
-    }
-
-    .error { color: #ff6666; }
-    .success { color: #75db91; }
-  </style>
+  <title>Админ-панель — VechnyyUC</title>
+  <link rel="stylesheet" href="/style.css">
 </head>
 <body>
-  <main class="panel">
-    <h1>VECHNYYUC ADMIN</h1>
-    <p class="muted">Панель тестовых заказов</p>
+<header class="topbar">
+  <a class="logo" href="/">VECHNYY<span>UC</span></a>
+  <nav><a href="/">На сайт</a></nav>
+</header>
 
-    <div class="toolbar">
-      <input id="search" placeholder="Поиск по номеру заказа">
+<main class="wrap section">
+  <p class="eyebrow">ADMIN PANEL</p>
+  <h1>Тестовые заявки</h1>
+  <button class="button" id="refresh">Обновить список</button>
+  <p id="message" class="message" role="status"></p>
+  <div id="orders" class="panel">Загрузка...</div>
+</main>
 
-      <select id="filter">
-        <option value="all">Все статусы</option>
-        <option value="demo_pending">Ожидает обработки</option>
-      </select>
+<script>
+const ordersElement = document.getElementById("orders");
+const message = document.getElementById("message");
 
-      <button id="refresh">Обновить</button>
-    </div>
+async function loadOrders() {
+  message.textContent = "Загружаем заявки...";
+  ordersElement.replaceChildren();
 
-    <p id="count">Подключение...</p>
-    <section id="orders"></section>
-  </main>
+  try {
+    const response = await fetch("/api/admin/orders", {
+      cache: "no-store"
+    });
 
-  <script>
-    const ordersBox = document.getElementById("orders");
-    const search = document.getElementById("search");
-    const filter = document.getElementById("filter");
-    const count = document.getElementById("count");
-    const refresh = document.getElementById("refresh");
+    if (response.status === 401) {
+      throw new Error("Не удалось войти. Проверь логин и пароль администратора.");
+    }
 
-    let allOrders = [];
-    let loading = false;
+    const data = await response.json();
 
-    function render() {
-      const query = search.value.trim().toLowerCase();
-      const status = filter.value;
+    if (!response.ok || !data.success) {
+      throw new Error(data.error || "Ошибка загрузки");
+    }
 
-      const visible = allOrders.filter(order => {
-        const matchesSearch =
-          String(order.orderId || "").toLowerCase().includes(query);
+    if (!data.orders.length) {
+      ordersElement.textContent = "Заявок пока нет.";
+    } else {
+      data.orders.forEach(order => {
+        const item = document.createElement("div");
+        item.className = "order-row";
 
-        const matchesStatus =
-          status === "all" || order.status === status;
+        const lines = [
+          `Номер: ${order.order_id}`,
+          `Player ID: ${order.player_id}`,
+          `Пакет: ${order.uc} UC`,
+          `Демо-цена: ${order.price} ₽`,
+          `Статус: ${order.status}`,
+          `Дата: ${new Date(order.created_at).toLocaleString("ru-RU")}`
+        ];
 
-        return matchesSearch && matchesStatus;
-      });
-
-      count.textContent =
-        "Заказов: " + visible.length +
-        " | Всего: " + allOrders.length;
-
-      count.className = "success";
-      ordersBox.replaceChildren();
-
-      if (!visible.length) {
-        ordersBox.textContent = "Заказов пока нет.";
-        return;
-      }
-
-      visible.forEach(order => {
-        const card = document.createElement("article");
-        card.className = "order";
-
-        const title = document.createElement("h3");
-        title.textContent = order.uc + " UC";
-
-        const number = document.createElement("p");
-        number.textContent = "Номер: " + order.orderId;
-
-        const price = document.createElement("p");
-        price.textContent =
-          "Сумма: " + Number(order.price).toLocaleString("ru-RU") + " ₽";
-
-        const state = document.createElement("p");
-        state.className = "status";
-        state.textContent = "Статус: " + order.status;
-
-        const date = document.createElement("p");
-        date.className = "muted";
-        date.textContent =
-          "Создан: " +
-          new Date(order.createdAt).toLocaleString("ru-RU");
-
-        card.append(title, number, price, state, date);
-        ordersBox.appendChild(card);
+        item.textContent = lines.join("\n");
+        item.style.whiteSpace = "pre-line";
+        ordersElement.append(item);
       });
     }
 
-    async function loadOrders() {
-      if (loading) return;
+    message.textContent = `Заявок загружено: ${data.orders.length}`;
+  } catch (error) {
+    message.textContent = error.message;
+    ordersElement.textContent = "";
+  }
+}
 
-      loading = true;
-      refresh.disabled = true;
-      count.textContent = "Загружаем заказы...";
-      count.className = "";
-
-      try {
-        const response = await fetch("/api/admin/orders", {
-          method: "GET",
-          cache: "no-store",
-          credentials: "same-origin"
-        });
-
-        if (response.status === 401) {
-          count.textContent =
-            "Ошибка авторизации. Обнови страницу и проверь логин и пароль.";
-          count.className = "error";
-          return;
-        }
-
-        if (!response.ok) {
-          count.textContent = "Ошибка сервера: " + response.status;
-          count.className = "error";
-          return;
-        }
-
-        const result = await response.json();
-
-        if (!result.success || !Array.isArray(result.orders)) {
-          throw new Error("Неверный ответ сервера");
-        }
-
-        allOrders = result.orders;
-        render();
-
-      } catch (error) {
-        count.textContent =
-          "Не удалось загрузить заказы: " + error.message;
-        count.className = "error";
-
-      } finally {
-        loading = false;
-        refresh.disabled = false;
-      }
-    }
-
-    refresh.addEventListener("click", loadOrders);
-    search.addEventListener("input", render);
-    filter.addEventListener("change", render);
-
-    loadOrders();
-    setInterval(loadOrders, 15000);
-  </script>
+document.getElementById("refresh").addEventListener("click", loadOrders);
+loadOrders();
+</script>
 </body>
 </html>
