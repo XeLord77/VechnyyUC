@@ -1,7 +1,17 @@
 
+"use strict";
+
+// ========================================
+// VECHNYYUC PRO — ОСНОВНЫЕ ЭЛЕМЕНТЫ
+// ========================================
+
 const productsElement = document.getElementById("products");
 const profileMessage = document.getElementById("profileMessage");
 const myOrdersElement = document.getElementById("myOrders");
+
+const PROFILE_KEY = "vechnyyuc_profile";
+const ORDERS_KEY = "vechnyyuc_orders";
+const REGISTRATION_KEY = "vechnyyuc_registration";
 
 const packages = [
   [60, 80],
@@ -23,17 +33,33 @@ const packages = [
   [81000, 84160]
 ];
 
-const PROFILE_KEY = "vechnyyuc_profile";
-const ORDERS_KEY = "vechnyyuc_orders";
-const REGISTRATION_KEY = "vechnyyuc_registration";
+// ========================================
+// 100 УРОВНЕЙ
+// ========================================
 
-// ================================
+const ranks = [
+  { name: "Новичок", icon: "🌱" },
+  { name: "Боец", icon: "⚔️" },
+  { name: "Ветеран", icon: "🛡️" },
+  { name: "Элита", icon: "💎" },
+  { name: "Эксперт", icon: "🔥" },
+  { name: "Мастер", icon: "🏅" },
+  { name: "Легенда", icon: "🌟" },
+  { name: "Грандмастер", icon: "🏆" },
+  { name: "Мифический", icon: "🐉" },
+  { name: "Вечный", icon: "♾️" }
+];
+
+// ========================================
 // ХРАНЕНИЕ ДАННЫХ
-// ================================
+// ========================================
 
 function getSavedOrders() {
   try {
-    const orders = JSON.parse(localStorage.getItem(ORDERS_KEY) || "[]");
+    const orders = JSON.parse(
+      localStorage.getItem(ORDERS_KEY) || "[]"
+    );
+
     return Array.isArray(orders) ? orders : [];
   } catch {
     return [];
@@ -45,14 +71,15 @@ function saveOrder(order) {
 
   if (!orders.some(item => item.order_id === order.order_id)) {
     orders.unshift(order);
+    localStorage.setItem(ORDERS_KEY, JSON.stringify(orders));
   }
-
-  localStorage.setItem(ORDERS_KEY, JSON.stringify(orders));
 }
 
 function getProfile() {
   try {
-    return JSON.parse(localStorage.getItem(PROFILE_KEY) || "{}");
+    return JSON.parse(
+      localStorage.getItem(PROFILE_KEY) || "{}"
+    );
   } catch {
     return {};
   }
@@ -66,7 +93,11 @@ function getRegistrationDate() {
     localStorage.setItem(REGISTRATION_KEY, date);
   }
 
-  return new Date(date);
+  const parsed = new Date(date);
+
+  return Number.isNaN(parsed.getTime())
+    ? new Date()
+    : parsed;
 }
 
 function formatDate(date) {
@@ -77,21 +108,64 @@ function formatDate(date) {
   });
 }
 
-// ================================
-// СТИЛИ PRO-КАБИНЕТА
-// ================================
+function escapeHTML(value) {
+  return String(value).replace(/[&<>"']/g, char => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#039;"
+  })[char]);
+}
+
+// ========================================
+// РАСЧЁТ УРОВНЯ
+// ========================================
+
+function getPlayerLevel(orderCount) {
+  const level = Math.min(
+    100,
+    Math.floor(orderCount / 5) + 1
+  );
+
+  const rankIndex = Math.floor((level - 1) / 10);
+  const rank = ranks[rankIndex];
+
+  const currentLevelStart = (level - 1) * 5;
+
+  const progress = level >= 100
+    ? 100
+    : ((orderCount - currentLevelStart) / 5) * 100;
+
+  const remaining = level >= 100
+    ? 0
+    : level * 5 - orderCount;
+
+  return {
+    level,
+    rank,
+    progress: Math.max(0, Math.min(100, progress)),
+    remaining
+  };
+}
+
+// ========================================
+// СТИЛИ PRO
+// ========================================
 
 function addProStyles() {
   if (document.getElementById("vechnyyProStyles")) return;
 
   const style = document.createElement("style");
+
   style.id = "vechnyyProStyles";
 
   style.textContent = `
     .pro-dashboard {
-      margin: 20px 0;
       display: grid;
       gap: 15px;
+      margin: 20px 0;
+      min-width: 0;
     }
 
     .pro-card {
@@ -102,7 +176,7 @@ function addProStyles() {
       border: 1px solid rgba(255,55,65,.5);
       background:
         radial-gradient(circle at 90% 10%, rgba(255,40,55,.23), transparent 40%),
-        linear-gradient(140deg, #251014, #101010 75%);
+        linear-gradient(140deg,#251014,#101010 75%);
       box-shadow: 0 10px 35px rgba(0,0,0,.3);
     }
 
@@ -133,7 +207,7 @@ function addProStyles() {
       align-items: center;
       justify-content: center;
       border-radius: 19px;
-      background: linear-gradient(135deg, #ff4652, #8b101b);
+      background: linear-gradient(135deg,#ff4652,#8b101b);
       color: white;
       font-size: 27px;
       font-weight: 900;
@@ -162,7 +236,7 @@ function addProStyles() {
     .pro-id {
       position: relative;
       z-index: 1;
-      margin-top: 20px;
+      margin-top: 16px;
       color: #aaa;
       font-size: 13px;
       overflow-wrap: anywhere;
@@ -172,9 +246,31 @@ function addProStyles() {
       color: white;
     }
 
+    .pro-progress-heading {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+    }
+
+    .pro-progress-track {
+      height: 10px;
+      margin-top: 9px;
+      overflow: hidden;
+      border-radius: 20px;
+      background: #ffffff20;
+    }
+
+    .pro-progress-fill {
+      height: 100%;
+      border-radius: 20px;
+      background: linear-gradient(90deg,#ff303b,#ff8790);
+      transition: width .5s ease;
+    }
+
     .pro-stats {
       display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-columns: repeat(2,minmax(0,1fr));
       gap: 10px;
     }
 
@@ -202,6 +298,7 @@ function addProStyles() {
       background: #151515;
       border: 1px solid #303030;
       border-radius: 16px;
+      min-width: 0;
     }
 
     .pro-achievements h3 {
@@ -210,16 +307,18 @@ function addProStyles() {
 
     .achievement-list {
       display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-columns: repeat(2,minmax(0,1fr));
       gap: 10px;
     }
 
     .achievement {
+      min-width: 0;
       padding: 13px 10px;
       background: #202020;
       border-radius: 12px;
       border: 1px solid #353535;
       font-size: 12px;
+      overflow-wrap: anywhere;
     }
 
     .achievement.locked {
@@ -227,10 +326,20 @@ function addProStyles() {
       filter: grayscale(1);
     }
 
+    .achievement.current {
+      border-color: #ff4652;
+      background: #321519;
+    }
+
     .achievement-icon {
       display: block;
       font-size: 24px;
       margin-bottom: 7px;
+    }
+
+    .achievement div {
+      margin-top: 5px;
+      color: #aaa;
     }
 
     .pro-registration {
@@ -255,11 +364,7 @@ function addProStyles() {
       text-align: center;
     }
 
-    .pro-dashboard button {
-      cursor: pointer;
-    }
-
-    @media (max-width: 360px) {
+    @media(max-width:360px) {
       .pro-card {
         padding: 16px;
       }
@@ -267,15 +372,19 @@ function addProStyles() {
       .pro-name {
         font-size: 17px;
       }
+
+      .achievement-list {
+        grid-template-columns: 1fr;
+      }
     }
   `;
 
   document.head.append(style);
 }
 
-// ================================
+// ========================================
 // PRO-КАБИНЕТ
-// ================================
+// ========================================
 
 function renderProDashboard() {
   addProStyles();
@@ -291,10 +400,10 @@ function renderProDashboard() {
     dashboard.id = "proDashboard";
     dashboard.className = "pro-dashboard";
 
-    const profilePanel = accountSection.querySelector(".panel");
+    const panel = accountSection.querySelector(".panel");
 
-    if (profilePanel) {
-      profilePanel.prepend(dashboard);
+    if (panel) {
+      panel.prepend(dashboard);
     } else {
       accountSection.append(dashboard);
     }
@@ -315,39 +424,51 @@ function renderProDashboard() {
 
   const orderCount = orders.length;
 
-  const level = orderCount >= 10
-    ? "АКТИВНЫЙ ИГРОК"
-    : orderCount >= 3
-      ? "ПОСТОЯННЫЙ ИГРОК"
-      : "НОВЫЙ ИГРОК";
-
-  const achievements = [
-    {
-      icon: "👋",
-      name: "Первый визит",
-      unlocked: true
-    },
-    {
-      icon: "📝",
-      name: "Первая заявка",
-      unlocked: orderCount >= 1
-    },
-    {
-      icon: "🔥",
-      name: "Три заявки",
-      unlocked: orderCount >= 3
-    },
-    {
-      icon: "👑",
-      name: "Десять заявок",
-      unlocked: orderCount >= 10
-    }
-  ];
+  const {
+    level,
+    rank,
+    progress,
+    remaining
+  } = getPlayerLevel(orderCount);
 
   const registrationDate = getRegistrationDate();
 
+  const achievements = [
+    { icon: "👋", name: "Первый визит", unlocked: true },
+    { icon: "📝", name: "Первая заявка", unlocked: orderCount >= 1 },
+    { icon: "🔥", name: "Пять заявок", unlocked: orderCount >= 5 },
+    { icon: "💎", name: "Двадцать заявок", unlocked: orderCount >= 20 },
+    { icon: "👑", name: "Пятьдесят заявок", unlocked: orderCount >= 50 },
+    { icon: "🏆", name: "Сто заявок", unlocked: orderCount >= 100 },
+    { icon: "🐉", name: "Двести заявок", unlocked: orderCount >= 200 },
+    { icon: "♾️", name: "Вечный", unlocked: level >= 100 }
+  ];
+
+  const levelsHTML = Array.from({ length: 100 }, (_, index) => {
+    const number = index + 1;
+    const itemRank = ranks[Math.floor(index / 10)];
+    const unlocked = number <= level;
+    const current = number === level;
+
+    return `
+      <div class="achievement
+        ${unlocked ? "" : "locked"}
+        ${current ? "current" : ""}">
+
+        <span class="achievement-icon">${itemRank.icon}</span>
+        <strong>Уровень ${number}</strong>
+        <div>${itemRank.name}</div>
+        <div>${(number - 1) * 5} заявок</div>
+        <div>
+          ${current ? "Текущий" : unlocked ? "Пройден" : "Закрыт"}
+        </div>
+      </div>
+    `;
+  }).join("");
+
   dashboard.innerHTML = `
     <div class="pro-card">
+
       <div class="pro-top">
         <div class="pro-avatar">${escapeHTML(initials)}</div>
 
@@ -362,23 +483,54 @@ function renderProDashboard() {
       </div>
 
       <div class="pro-id">
-        УРОВЕНЬ: <strong>${level}</strong>
+        РАНГ: <strong>${rank.icon} ${rank.name}</strong>
+      </div>
+
+      <div class="pro-id">
+        УРОВЕНЬ: <strong>${level} / 100</strong>
+      </div>
+
+      <div style="margin-top:20px;position:relative;z-index:1">
+
+        <div class="pro-progress-heading">
+          <strong>Прогресс уровня</strong>
+          <strong>${Math.floor(progress)}%</strong>
+        </div>
+
+        <div class="pro-progress-track">
+          <div
+            class="pro-progress-fill"
+            style="width:${progress}%">
+          </div>
+        </div>
+
+        <div style="margin-top:8px;font-size:12px;color:#aaa">
+          ${
+            level >= 100
+              ? "🏆 Максимальный уровень достигнут!"
+              : `До уровня ${level + 1} осталось ${remaining} тестовых заявок`
+          }
+        </div>
+
       </div>
     </div>
 
     <div class="pro-stats">
+
       <div class="pro-stat">
         <div class="pro-stat-value">${orderCount}</div>
-        <div class="pro-stat-label">Мои тестовые заявки</div>
+        <div class="pro-stat-label">Тестовые заявки</div>
       </div>
 
       <div class="pro-stat">
-        <div class="pro-stat-value">${achievements.filter(a => a.unlocked).length}</div>
-        <div class="pro-stat-label">Открытые достижения</div>
+        <div class="pro-stat-value">${level}/100</div>
+        <div class="pro-stat-label">Текущий уровень</div>
       </div>
+
     </div>
 
     <div class="pro-achievements">
+
       <h3>🏆 Мои достижения</h3>
 
       <div class="achievement-list">
@@ -386,40 +538,37 @@ function renderProDashboard() {
           <div class="achievement ${item.unlocked ? "" : "locked"}">
             <span class="achievement-icon">${item.icon}</span>
             <strong>${item.name}</strong>
-            <div>${item.unlocked ? "Открыто" : "Пока закрыто"}</div>
+            <div>${item.unlocked ? "Открыто" : "Закрыто"}</div>
           </div>
         `).join("")}
       </div>
+
+    </div>
+
+    <div class="pro-achievements">
+
+      <h3>⭐ Все 100 уровней</h3>
+
+      <div class="achievement-list">
+        ${levelsHTML}
+      </div>
+
     </div>
 
     <div class="pro-registration">
-      В этом браузере с ${formatDate(registrationDate)}
+      Профиль создан ${formatDate(registrationDate)}
     </div>
   `;
 }
 
-// ================================
-// ЗАЩИТА ТЕКСТА В HTML
-// ================================
-
-function escapeHTML(value) {
-  return String(value).replace(/[&<>"']/g, char => ({
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    '"': "&quot;",
-    "'": "&#039;"
-  })[char]);
-}
-
-// ================================
+// ========================================
 // ИСТОРИЯ ЗАЯВОК
-// ================================
+// ========================================
 
 function renderOrders() {
-  const orders = getSavedOrders();
-
   if (!myOrdersElement) return;
+
+  const orders = getSavedOrders();
 
   myOrdersElement.replaceChildren();
 
@@ -458,9 +607,9 @@ function renderOrders() {
   renderProDashboard();
 }
 
-// ================================
+// ========================================
 // КАТАЛОГ
-// ================================
+// ========================================
 
 function renderPackages() {
   if (!productsElement) return;
@@ -536,9 +685,9 @@ function renderPackages() {
   });
 }
 
-// ================================
+// ========================================
 // СОХРАНЕНИЕ ПРОФИЛЯ
-// ================================
+// ========================================
 
 const saveProfileButton = document.getElementById("saveProfile");
 
@@ -573,9 +722,9 @@ if (saveProfileButton) {
   });
 }
 
-// ================================
+// ========================================
 // ЗАГРУЗКА ПРОФИЛЯ
-// ================================
+// ========================================
 
 try {
   const profile = getProfile();
@@ -585,13 +734,14 @@ try {
 
   if (nameInput) nameInput.value = profile.name || "";
   if (idInput) idInput.value = profile.playerId || "";
+
 } catch (error) {
   console.error("Ошибка загрузки профиля:", error);
 }
 
-// ================================
+// ========================================
 // ЗАПУСК
-// ================================
+// ========================================
 
 getRegistrationDate();
 renderPackages();
