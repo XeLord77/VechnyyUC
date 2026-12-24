@@ -5,30 +5,84 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>VechnyyUC — UC и личный кабинет</title>
-  <meta name="description" content="VechnyyUC — каталог UC и личный кабинет PUBG MOBILE.">
+  <meta name="description" content="VechnyyUC — каталог UC, личный кабинет и отслеживание заказов PUBG MOBILE.">
   <link rel="stylesheet" href="style.css">
+  <style>
+    .track-link {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      padding: 13px 19px;
+      border: 1px solid #ff3030;
+      border-radius: 9px;
+      background: #1b1010;
+      color: #fff;
+      text-decoration: none;
+      font-weight: 700;
+      transition: .2s ease;
+    }
+
+    .track-link:hover {
+      background: #e52222;
+      transform: translateY(-2px);
+      box-shadow: 0 5px 20px #ff303044;
+    }
+
+    .track-section {
+      max-width: 1100px;
+      margin: 35px auto;
+      padding: 25px;
+      text-align: center;
+      background: #151515;
+      border: 1px solid #383838;
+      border-radius: 15px;
+    }
+
+    .track-section h2 {
+      margin: 0 0 10px;
+    }
+
+    .track-section p {
+      color: #aaa;
+      margin-bottom: 20px;
+    }
+
+    @media (max-width: 650px) {
+      .track-section {
+        margin: 25px 15px;
+      }
+    }
+  </style>
 </head>
 <body>
+
 <header>
   <a class="logo" href="/">VECHNYY<span>UC</span></a>
+
   <nav>
     <a href="#catalog">Каталог</a>
     <a href="#account">Личный кабинет</a>
     <a href="#steps">Информация</a>
+    <a href="/track.html">Отследить заказ</a>
   </nav>
+
   <div class="actions">
     <a class="ghost link" href="#account">Мой профиль</a>
     <a class="red link" href="#catalog">Каталог UC</a>
+    <a class="track-link" href="/track.html">🔎 Отследить</a>
   </div>
 </header>
 
 <main>
+
   <section class="hero">
     <div class="hero-content">
       <div class="tag">PUBG MOBILE • UC CATALOG</div>
       <h1>ТВОИ UC.<br><em>ТВОИ ПРАВИЛА.</em></h1>
       <p>VechnyyUC — демонстрационный каталог игровых пакетов.</p>
       <a class="red link" href="#catalog">Открыть каталог</a>
+      <a class="track-link" href="/track.html">🔎 Проверить заказ</a>
     </div>
     <div class="orb"></div>
   </section>
@@ -49,10 +103,21 @@
         <h2>Каталог UC</h2>
       </div>
     </div>
+
     <div id="products" class="grid"></div>
+
     <p class="muted demo-note">
       Демонстрационные цены. Оплата и выдача UC не подключены.
     </p>
+  </section>
+
+  <section class="track-section">
+    <div class="tag">ORDER TRACKING</div>
+    <h2>Где мой заказ?</h2>
+    <p>Узнай текущий статус своей заявки по номеру заказа.</p>
+    <a class="track-link" href="/track.html">
+      🔎 Отследить заказ
+    </a>
   </section>
 
   <section class="wrap" id="account">
@@ -76,8 +141,9 @@
 
         <div class="account-field">
           <label for="playerName">ИМЯ ИГРОКА</label>
-          <input id="playerName" type="text" maxlength="30"
-            autocomplete="nickname" placeholder="Имя из PUBG MOBILE">
+          <input id="playerName" type="text"
+            maxlength="30" autocomplete="nickname"
+            placeholder="Имя из PUBG MOBILE">
         </div>
 
         <div class="account-field">
@@ -119,13 +185,19 @@
       <div class="account-card history-card">
         <div class="tag">MY ACTIVITY</div>
         <h2>История заказов</h2>
+
         <div id="accountHistory">
           <p class="muted">Пока заказов нет.</p>
         </div>
+
         <p class="history-note">
           Здесь отображаются только тестовые заявки.
           Реальные покупки и начисления UC не выполняются.
         </p>
+
+        <a class="track-link" href="/track.html">
+          🔎 Отследить заказ
+        </a>
       </div>
     </div>
   </section>
@@ -133,27 +205,35 @@
   <section class="wrap" id="steps">
     <div class="info">
       <h2>О проекте</h2>
+
       <p>
         VechnyyUC пока находится в разработке.
         Каталог и личный кабинет работают в демонстрационном режиме.
         Оплата и автоматическая выдача UC не подключены.
       </p>
+
       <p>
         Проверка ID подтверждает только правильность формата,
         а не существование игрового аккаунта.
       </p>
+
       <p>
         Не отправляй пароли от игровых аккаунтов
         или платёжные данные.
       </p>
+
       <p>
         VechnyyUC — независимый проект и не является
         официальным сайтом PUBG MOBILE или KRAFTON.
       </p>
-      <a class="red link" href="https://t.me/TERRORiST_MILF"
-        target="_blank" rel="noopener noreferrer">Поддержка</a>
+
+      <a class="red link"
+        href="https://t.me/TERRORiST_MILF"
+        target="_blank"
+        rel="noopener noreferrer">Поддержка</a>
     </div>
   </section>
+
 </main>
 
 <footer>© 2026 VechnyyUC · DEMO PROJECT</footer>
