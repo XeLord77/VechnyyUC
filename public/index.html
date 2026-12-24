@@ -1,11 +1,14 @@
+
 <!doctype html>
 <html lang="ru">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>VechnyyUC — демо-каталог UC</title>
-  <meta name="description" content="Демонстрационный каталог VechnyyUC.">
-  <link rel="stylesheet" href="/style.css">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#090909">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="VechnyyUC — демонстрационный каталог игровых пакетов.">
+  <title>VechnyyUC — UC каталог</title>
+  <link rel="stylesheet" href="/style.css?v=5">
 </head>
 <body>
 <header class="topbar">
@@ -19,12 +22,14 @@
 
 <main>
   <section class="hero wrap">
-    <div>
+    <div class="hero-content">
       <p class="eyebrow">PUBG MOBILE · DEMO PROJECT</p>
       <h1>ТВОИ UC.<br><span>ТВОЙ СТИЛЬ.</span></h1>
       <p>Демонстрационный каталог игровых пакетов VechnyyUC.</p>
-      <a class="button" href="#catalog">Открыть каталог</a>
-      <a class="button secondary" href="/track.html">Отследить заявку</a>
+      <div class="hero-buttons">
+        <a class="button" href="#catalog">Открыть каталог</a>
+        <a class="button secondary" href="/track.html">Отследить заявку</a>
+      </div>
     </div>
     <div class="hero-art">UC<span>+</span></div>
   </section>
@@ -36,22 +41,27 @@
       <p>Загрузка каталога...</p>
     </div>
     <p class="notice">
-      Это демонстрационные цены. Оплата и выдача UC не выполняются.
+      Демонстрационные цены. Оплата и выдача UC не выполняются.
     </p>
   </section>
 
   <section class="wrap section" id="account">
     <p class="eyebrow">PLAYER PROFILE</p>
     <h2>Личный кабинет</h2>
+
     <div class="panel">
       <label for="playerName">Имя игрока</label>
-      <input id="playerName" maxlength="30" placeholder="Имя игрока">
+      <input id="playerName" maxlength="30"
+        autocomplete="nickname" placeholder="Имя игрока">
 
       <label for="playerId">PUBG MOBILE Player ID</label>
-      <input id="playerId" inputmode="numeric" maxlength="20"
-        placeholder="От 5 до 20 цифр">
+      <input id="playerId" inputmode="numeric"
+        maxlength="20" placeholder="От 5 до 20 цифр">
 
-      <button class="button" id="saveProfile">Сохранить профиль</button>
+      <button class="button" id="saveProfile" type="button">
+        Сохранить профиль
+      </button>
+
       <p id="profileMessage" class="message" aria-live="polite"></p>
 
       <h3>Мои тестовые заявки</h3>
@@ -62,7 +72,7 @@
   <section class="wrap section">
     <div class="panel">
       <h2>Отслеживание заявки</h2>
-      <p>Если у тебя есть номер тестовой заявки, проверь её статус.</p>
+      <p>Проверь статус своей тестовой заявки по её номеру.</p>
       <a class="button" href="/track.html">Открыть отслеживание</a>
     </div>
   </section>
@@ -75,17 +85,18 @@
         Он не связан с PUBG MOBILE или KRAFTON.
       </p>
       <p>
-        Проверка Player ID проверяет только формат цифр,
+        Проверка Player ID подтверждает только правильность формата,
         а не существование игрового аккаунта.
       </p>
       <p>Не вводи пароли от игровых аккаунтов и платёжные данные.</p>
       <a href="https://t.me/TERRORiST_MILF"
-        target="_blank" rel="noopener noreferrer">Связаться с поддержкой</a>
+        target="_blank" rel="noopener noreferrer">Поддержка</a>
     </div>
   </section>
 </main>
 
 <footer>© 2026 VechnyyUC · DEMO PROJECT</footer>
-<script src="/app.js"></script>
+
+<script src="/app.js?v=5" defer></script>
 </body>
 </html>
