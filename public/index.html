@@ -10,8 +10,9 @@
 
   <title>VechnyyUC — UC каталог</title>
 
-  <!-- Заставка включается до загрузки CSS -->
   <style>
+    /* ПОЛНОЭКРАННАЯ ЗАГРУЗКА */
+
     html.loader-active,
     html.loader-active body {
       background: #090909 !important;
@@ -29,13 +30,16 @@
       height: 100vh !important;
       height: 100dvh !important;
       z-index: 2147483647 !important;
+
       display: flex;
       align-items: center;
       justify-content: center;
       flex-direction: column;
+
       background: #090909 !important;
       opacity: 1;
       visibility: visible;
+
       transition: opacity .85s ease, visibility .85s ease;
     }
 
@@ -43,10 +47,6 @@
       opacity: 0 !important;
       visibility: hidden !important;
       pointer-events: none !important;
-    }
-
-    html.loader-active body {
-      padding-bottom: 0 !important;
     }
 
     .loader-logo {
@@ -93,23 +93,32 @@
       }
     }
 
-    /* Нижняя навигация */
+    /* НИЖНЯЯ ЗАКРЕПЛЁННАЯ ПАНЕЛЬ */
+
     .bottom-navigation {
-      position: fixed;
-      left: 12px;
-      right: 12px;
-      bottom: calc(10px + env(safe-area-inset-bottom));
-      z-index: 1000;
-      display: grid;
+      position: fixed !important;
+      left: 12px !important;
+      right: 12px !important;
+      bottom: calc(10px + env(safe-area-inset-bottom)) !important;
+
+      z-index: 2147483000 !important;
+
+      display: grid !important;
       grid-template-columns: repeat(3, 1fr);
       gap: 7px;
+
       padding: 9px;
-      background: rgba(15,15,18,.94);
-      border: 1px solid rgba(255,65,65,.35);
+
+      background: rgba(15, 15, 18, .96);
+      border: 1px solid rgba(255, 65, 65, .45);
       border-radius: 18px;
+
       box-shadow: 0 8px 35px rgba(0,0,0,.55);
+
       backdrop-filter: blur(15px);
       -webkit-backdrop-filter: blur(15px);
+
+      transform: none !important;
     }
 
     .bottom-navigation a {
@@ -118,28 +127,31 @@
       justify-content: center;
       flex-direction: column;
       gap: 5px;
+
       padding: 9px 3px;
+
       color: #aaa;
       text-decoration: none;
       font-size: 11px;
       font-weight: 700;
+
       border-radius: 12px;
       transition: .2s ease;
     }
 
     .bottom-navigation a.active {
       color: white;
-      background: rgba(255,48,59,.18);
+      background: rgba(255, 48, 59, .2);
       box-shadow: inset 0 0 0 1px rgba(255,48,59,.35);
     }
 
-    .nav-icon {
+    .bottom-navigation .nav-icon {
       font-size: 21px;
       line-height: 1;
     }
 
     body {
-      padding-bottom: 110px;
+      padding-bottom: 110px !important;
     }
 
     html {
@@ -149,8 +161,8 @@
 
     @media (min-width: 800px) {
       .bottom-navigation {
-        left: auto;
-        right: 25px;
+        left: auto !important;
+        right: 25px !important;
         width: 340px;
       }
     }
@@ -173,7 +185,7 @@
 
 <body>
 
-<!-- ПОЛНОЭКРАННАЯ ЗАГРУЗКА -->
+<!-- ЭКРАН ЗАГРУЗКИ -->
 <div id="siteLoader" role="status" aria-label="Загрузка сайта">
   <div class="loader-logo">VECHNYY<span>UC</span></div>
   <div class="loader-spinner"></div>
@@ -193,7 +205,7 @@
 
 <main>
 
-  <!-- Главный экран -->
+  <!-- ГЛАВНЫЙ ЭКРАН -->
   <section class="hero wrap" id="home">
     <div class="hero-content">
       <p class="eyebrow">PUBG MOBILE · DEMO PROJECT</p>
@@ -216,7 +228,7 @@
     <div class="hero-art">UC<span>+</span></div>
   </section>
 
-  <!-- Каталог -->
+  <!-- КАТАЛОГ -->
   <section class="wrap section" id="catalog">
     <p class="eyebrow">ВЫБЕРИ ПАКЕТ</p>
     <h2>Каталог UC</h2>
@@ -230,7 +242,7 @@
     </p>
   </section>
 
-  <!-- Профиль -->
+  <!-- ПРОФИЛЬ -->
   <section class="wrap section" id="account">
     <p class="eyebrow">PLAYER PROFILE</p>
     <h2>Личный кабинет</h2>
@@ -266,7 +278,7 @@
     </div>
   </section>
 
-  <!-- Отслеживание -->
+  <!-- ОТСЛЕЖИВАНИЕ -->
   <section class="wrap section" id="tracking">
     <div class="panel">
       <h2>Отслеживание заявки</h2>
@@ -278,7 +290,7 @@
     </div>
   </section>
 
-  <!-- О проекте -->
+  <!-- О ПРОЕКТЕ -->
   <section class="wrap section" id="about">
     <div class="panel">
       <h2>О проекте</h2>
@@ -313,7 +325,7 @@
   © 2026 VechnyyUC · DEMO PROJECT
 </footer>
 
-<!-- Нижняя панель -->
+<!-- ЗАКРЕПЛЁННАЯ НАВИГАЦИЯ -->
 <nav class="bottom-navigation" aria-label="Основная навигация">
 
   <a href="#catalog" data-section="catalog">
@@ -326,20 +338,20 @@
     <span>Профиль</span>
   </a>
 
-  <a href="/support.html" data-section="support">
+  <a href="/support.html">
     <span class="nav-icon">💬</span>
     <span>Поддержка</span>
   </a>
 
 </nav>
 
-<!-- Основные скрипты -->
+<!-- СКРИПТЫ -->
 <script src="/app.js?v=5" defer></script>
 <script src="/snow.js?v=1" defer></script>
 <script src="/background.js?v=1" defer></script>
 
 <script>
-  // Полноэкранная заставка
+  // ЗАГРУЗКА
   const loader = document.getElementById("siteLoader");
   let loaderHidden = false;
 
@@ -360,10 +372,9 @@
     setTimeout(hideLoader, 600);
   });
 
-  // Защита от бесконечной заставки
   setTimeout(hideLoader, 10000);
 
-  // Нижняя навигация
+  // ПОДСВЕТКА АКТИВНОГО РАЗДЕЛА
   const navigationLinks = document.querySelectorAll(
     ".bottom-navigation a[data-section]"
   );
