@@ -52,10 +52,31 @@ async function loadOrder() {
   }
 }
 
-payButton.addEventListener("click", () => {
+payButton.addEventListener("click", async () => {
+  if (!currentOrder) return;
   payButton.disabled = true;
-  paymentMessage.textContent =
-    "Отправьте чек и номер заказа в поддержку. Мы проверим поступление.";
+  paymentMessage.textContent = "Отправляем...";
+
+  try {
+    const response = await fetch(
+      `/api/orders/${encodeURIComponent(orderId)}/claim`,
+      { method: "POST" }
+    );
+    const data = await response.json();
+
+    if (!response.ok) {
+      // 409: уведомление уже было отправлено раньше
+      if (response.status !== 409) payButton.disabled = false;
+      throw new Error(data.error);
+    }
+
+    paymentMessage.textContent =
+      "Спасибо! Мы проверим поступление. Отправьте чек в поддержку.";
+  } catch (error) {
+    payButton.disabled = false;
+    if (/уже отправлено/.test(error.message)) payButton.disabled = true;
+    paymentMessage.textContent = error.message;
+  }
 });
 
 const copyButton = document.getElementById("copyPhone");
