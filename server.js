@@ -1,5 +1,6 @@
 
 const http = require("http");
+const https = require("https");
 const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
@@ -9,6 +10,9 @@ const port = Number(process.env.PORT) || 3000;
 
 const ADMIN_USER = process.env.ADMIN_USER;
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD;
+
+const TELEGRAM_BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN;
+const TELEGRAM_CHAT_ID = process.env.TELEGRAM_CHAT_ID;
 
 const contentTypes = {
   ".html": "text/html; charset=utf-8",
@@ -45,6 +49,7 @@ function checkAdmin(req) {
   if (!header.startsWith("Basic ")) return false;
 
   let decoded;
+
   try {
     decoded = Buffer.from(header.slice(6), "base64").toString("utf8");
   } catch {
@@ -74,6 +79,7 @@ function requireAdmin(req, res) {
     "Content-Type": "text/plain; charset=utf-8",
     "Cache-Control": "no-store"
   });
+
   res.end("Admin login required");
   return false;
 }
@@ -81,16 +87,23 @@ function requireAdmin(req, res) {
 function readJson(req) {
   return new Promise((resolve, reject) => {
     let body = "";
+    let finished = false;
 
     req.on("data", chunk => {
+      if (finished) return;
+
       body += chunk;
+
       if (body.length > 10000) {
+        finished = true;
         reject(new Error("Request too large"));
         req.destroy();
       }
     });
 
     req.on("end", () => {
+      if (finished) return;
+
       try {
         resolve(JSON.parse(body || "{}"));
       } catch {
@@ -98,8 +111,76 @@ function readJson(req) {
       }
     });
 
-    req.on("error", reject);
+    req.on("error", error => {
+      if (!finished) reject(error);
+    });
   });
+}
+
+function sendTelegramMessage(message) {
+  return new Promise((resolve, reject) => {
+    if (!TELEGRAM_BOT_TOKEN || !TELEGRAM_CHAT_ID) {
+      console.log("Telegram notifications are not configured");
+      return resolve(false);
+    }
+
+    const body = JSON.stringify({
+      chat_id: TELEGRAM_CHAT_ID,
+      text: message
+    });
+
+    const request = https.request({
+      hostname: "api.telegram.org",
+      path: `/bot${TELEGRAM_BOT_TOKEN}/sendMessage`,
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Content-Length": Buffer.byteLength(body)
+      }
+    }, response => {
+      let data = "";
+
+      response.on("data", chunk => data += chunk);
+
+      response.on("end", () => {
+        try {
+          const result = JSON.parse(data);
+
+          if (response.statusCode !== 200 || !result.ok) {
+            return reject(new Error("Telegram API rejected message"));
+          }
+
+          resolve(true);
+        } catch {
+          reject(new Error("Invalid Telegram response"));
+        }
+      });
+    });
+
+    request.on("error", reject);
+
+    request.setTimeout(8000, () => {
+      request.destroy(new Error("Telegram timeout"));
+    });
+
+    request.end(body);
+  });
+}
+
+function notifyNewOrder(order) {
+  const date = new Date(order.createdAt)
+    .toLocaleString("ru-RU", { timeZone: "Europe/Moscow" });
+
+  const message =
+    "🔥 VECHNYYUC — НОВЫЙ ЗАКАЗ\n\n" +
+    "📦 Пакет: " + order.uc + " UC\n" +
+    "💰 Сумма: " + order.price + " ₽\n" +
+    "🆔 Заказ: " + order.orderId + "\n" +
+    "📌 Статус: " + order.status + "\n" +
+    "🕒 Дата: " + date + "\n\n" +
+    "⚠️ Тестовый заказ. Оплата и выдача UC не выполняются.";
+
+  return sendTelegramMessage(message);
 }
 
 const server = http.createServer(async (req, res) => {
@@ -130,12 +211,16 @@ const server = http.createServer(async (req, res) => {
     );
   }
 
-  // Список заказов для администратора
+  // Список заказов
   if (pathname === "/api/admin/orders" && req.method === "GET") {
     if (!requireAdmin(req, res)) return;
 
     const list = Array.from(orders.values()).reverse();
-    return sendJson(res, 200, { success: true, orders: list });
+
+    return sendJson(res, 200, {
+      success: true,
+      orders: list
+    });
   }
 
   // Создание тестового заказа
@@ -169,12 +254,20 @@ const server = http.createServer(async (req, res) => {
 
       orders.set(orderId, order);
 
+      // Уведомление отправляется отдельно от создания заказа
+      notifyNewOrder(order).catch(error => {
+        console.error("Telegram notification failed:", error.message);
+      });
+
       return sendJson(res, 201, {
         success: true,
         demo: true,
         order
       });
-    } catch {
+
+    } catch (error) {
+      console.error("Order creation failed:", error.message);
+
       return sendJson(res, 400, {
         error: "Не удалось обработать заказ"
       });
@@ -187,13 +280,18 @@ const server = http.createServer(async (req, res) => {
     const order = orders.get(orderId);
 
     if (!order) {
-      return sendJson(res, 404, { error: "Заказ не найден" });
+      return sendJson(res, 404, {
+        error: "Заказ не найден"
+      });
     }
 
-    return sendJson(res, 200, { success: true, order });
+    return sendJson(res, 200, {
+      success: true,
+      order
+    });
   }
 
-  // Статические файлы сайта
+  // Статические файлы
   if (req.method !== "GET" && req.method !== "HEAD") {
     res.writeHead(405);
     return res.end("Method Not Allowed");
@@ -208,6 +306,12 @@ const server = http.createServer(async (req, res) => {
   } catch {
     res.writeHead(400);
     return res.end("Bad Request");
+  }
+
+  // Не допускаем прямой доступ к admin.html
+  if (requested === "admin.html") {
+    res.writeHead(404);
+    return res.end("Not found");
   }
 
   const filePath = path.resolve(publicDir, requested);
