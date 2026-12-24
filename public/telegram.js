@@ -3,74 +3,98 @@
 
 (() => {
   const TOKEN_KEY = "vechnyyuc_telegram_link";
-  const panelId = "vechnyyuc-telegram-panel";
+  const PANEL_ID = "vechnyyuc-telegram-panel";
+
+  function findTopPosition() {
+    return (
+      document.querySelector("header") ||
+      document.querySelector(".header") ||
+      document.querySelector("nav") ||
+      document.body
+    );
+  }
 
   function createPanel() {
-    if (document.getElementById(panelId)) return;
-
-    const account = document.getElementById("account");
-    const parent = account?.querySelector(".panel");
-
-    if (!parent) return;
+    if (document.getElementById(PANEL_ID)) return;
 
     const panel = document.createElement("section");
-    panel.id = panelId;
+    panel.id = PANEL_ID;
 
     panel.style.cssText = `
-      margin: 18px 0;
-      padding: 18px;
-      border-radius: 16px;
-      background: linear-gradient(135deg,#172b48,#172033);
-      border: 1px solid #2999e9;
-      color: white;
+      width: min(100% - 32px, 1100px);
+      margin: 18px auto;
+      padding: 20px;
+      box-sizing: border-box;
+      border-radius: 18px;
+      border: 1px solid rgba(75,160,255,.55);
+      background: linear-gradient(120deg,#142c4d,#172033);
+      color: #fff;
+      box-shadow: 0 8px 30px rgba(0,0,0,.2);
+      position: relative;
+      z-index: 5;
     `;
 
     panel.innerHTML = `
-      <div style="font-size:19px;font-weight:700;margin-bottom:10px">
-        🔔 Telegram-уведомления
+      <div style="display:flex;align-items:center;gap:12px">
+        <div style="
+          width:44px;height:44px;flex-shrink:0;
+          display:grid;place-items:center;
+          background:#2488e8;border-radius:13px;
+          font-size:23px">
+          🔔
+        </div>
+
+        <div style="flex:1">
+          <div style="font-size:19px;font-weight:800">
+            Telegram-уведомления
+          </div>
+          <div style="font-size:13px;color:#c6d9f1;margin-top:4px">
+            Будь в курсе создания и завершения своих тестовых заказов.
+          </div>
+        </div>
       </div>
 
-      <p style="line-height:1.5;color:#d4e5f7">
-        Подключи Telegram, чтобы получать уведомления о создании
-        и завершении своих тестовых заказов.
-      </p>
-
-      <button id="vechnyyuc-connect-telegram"
-        style="
-          width:100%;
-          padding:14px;
-          border:0;
-          border-radius:10px;
-          background:#2488e8;
-          color:white;
-          font-weight:700;
-          font-size:15px;
-          cursor:pointer;
-        ">
-        Подключить уведомления
+      <button id="vechnyyuc-connect-telegram" style="
+        width:100%;
+        margin-top:16px;
+        padding:14px;
+        border:0;
+        border-radius:11px;
+        background:#2488e8;
+        color:white;
+        font-size:15px;
+        font-weight:800;
+        cursor:pointer">
+        Подключить Telegram
       </button>
 
       <div id="vechnyyuc-telegram-message"
-        style="margin-top:12px;font-size:14px;line-height:1.5">
+        style="margin-top:10px;font-size:13px;color:#c6d9f1">
       </div>
     `;
 
-    parent.appendChild(panel);
+    const header = findTopPosition();
+
+    if (header === document.body) {
+      document.body.prepend(panel);
+    } else {
+      header.insertAdjacentElement("afterend", panel);
+    }
 
     document
       .getElementById("vechnyyuc-connect-telegram")
       .addEventListener("click", connectTelegram);
   }
 
-  function showMessage(message, color) {
+  function showMessage(message, color = "#c6d9f1") {
     const element = document.getElementById(
       "vechnyyuc-telegram-message"
     );
 
-    if (!element) return;
-
-    element.textContent = message;
-    element.style.color = color || "#ffffff";
+    if (element) {
+      element.textContent = message;
+      element.style.color = color;
+    }
   }
 
   async function checkConnection() {
@@ -78,7 +102,7 @@
 
     if (!token) {
       createPanel();
-      return false;
+      return;
     }
 
     try {
@@ -91,19 +115,15 @@
 
       if (data.success && data.linked) {
         localStorage.removeItem(TOKEN_KEY);
-
-        document.getElementById(panelId)?.remove();
-
-        return true;
+        document.getElementById(PANEL_ID)?.remove();
+        return;
       }
 
       createPanel();
-      return false;
 
     } catch (error) {
-      console.error("Telegram status error:", error);
+      console.error("Telegram connection check:", error);
       createPanel();
-      return false;
     }
   }
 
@@ -114,7 +134,7 @@
 
     if (button) button.disabled = true;
 
-    showMessage("Создаём ссылку для подключения...", "#b9d9ff");
+    showMessage("Создаём ссылку подключения...");
 
     try {
       const response = await fetch("/api/telegram/link", {
@@ -123,16 +143,13 @@
 
       const data = await response.json();
 
-      if (!data.success || !data.link || !data.token) {
+      if (!data.success || !data.token || !data.link) {
         throw new Error(data.error || "Не удалось создать ссылку");
       }
 
       localStorage.setItem(TOKEN_KEY, data.token);
 
-      showMessage(
-        "Ссылка создана. Сейчас откроется Telegram. Нажми Start.",
-        "#b9d9ff"
-      );
+      showMessage("Открываем Telegram. Нажми Start.");
 
       window.location.href = data.link;
 
@@ -143,28 +160,28 @@
     }
   }
 
-  // Добавляем токен привязки в запрос создания заказа.
+  // Добавляем токен привязки к созданию заказа.
   const originalFetch = window.fetch.bind(window);
 
   window.fetch = function(input, init = {}) {
     const url = typeof input === "string" ? input : input.url;
+
     const method = (
       init.method ||
-      (typeof input !== "string" && input.method) ||
-      "GET"
+      (typeof input !== "string" ? input.method : "GET")
     ).toUpperCase();
 
     if (url === "/api/orders" && method === "POST") {
       try {
-        const originalBody = init.body ||
-          (typeof input !== "string" ? null : null);
+        const bodySource = init.body;
 
-        if (typeof originalBody === "string") {
-          const body = JSON.parse(originalBody);
+        if (typeof bodySource === "string") {
+          const body = JSON.parse(bodySource);
           const token = localStorage.getItem(TOKEN_KEY);
 
           if (token) {
             body.telegramLinkToken = token;
+
             init = {
               ...init,
               body: JSON.stringify(body)
@@ -172,7 +189,7 @@
           }
         }
       } catch (error) {
-        console.error("Telegram order link error:", error);
+        console.error("Order Telegram link:", error);
       }
     }
 
