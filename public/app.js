@@ -95,7 +95,7 @@ function escapeHTML(value) {
 }
 
 // ========================================
-// СИСТЕМА УРОВНЕЙ
+// УРОВНИ
 // ========================================
 
 function getPlayerLevel(orderCount) {
@@ -112,7 +112,7 @@ function getPlayerLevel(orderCount) {
 }
 
 // ========================================
-// СТИЛИ PRO
+// СТИЛИ
 // ========================================
 
 function addProStyles() {
@@ -402,7 +402,7 @@ function addProStyles() {
 }
 
 // ========================================
-// PRO-КАБИНЕТ
+// PRO-КАРТОЧКА И ДОСТИЖЕНИЯ
 // ========================================
 
 function renderProDashboard() {
@@ -411,20 +411,22 @@ function renderProDashboard() {
   const accountSection = document.getElementById("account");
   if (!accountSection) return;
 
+  const panel = accountSection.querySelector(".panel");
+  if (!panel) return;
+
   let dashboard = document.getElementById("proDashboard");
+  let extras = document.getElementById("proExtras");
 
   if (!dashboard) {
     dashboard = document.createElement("div");
     dashboard.id = "proDashboard";
     dashboard.className = "pro-dashboard";
+  }
 
-    const ordersBlock = document.getElementById("myOrders");
-
-    if (ordersBlock) {
-      ordersBlock.after(dashboard);
-    } else {
-      accountSection.append(dashboard);
-    }
+  if (!extras) {
+    extras = document.createElement("div");
+    extras.id = "proExtras";
+    extras.className = "pro-dashboard";
   }
 
   const profile = getProfile();
@@ -444,43 +446,7 @@ function renderProDashboard() {
   const { level, rank, progress, remaining } = getPlayerLevel(orderCount);
   const registrationDate = getRegistrationDate();
 
-  const achievements = [
-    { icon: "👋", name: "Первый визит", unlocked: true },
-    { icon: "📝", name: "Первая заявка", unlocked: orderCount >= 1 },
-    { icon: "🔥", name: "Пять заявок", unlocked: orderCount >= 5 },
-    { icon: "💎", name: "Двадцать заявок", unlocked: orderCount >= 20 },
-    { icon: "👑", name: "Пятьдесят заявок", unlocked: orderCount >= 50 },
-    { icon: "🏆", name: "Сто заявок", unlocked: orderCount >= 100 },
-    { icon: "🐉", name: "Двести заявок", unlocked: orderCount >= 200 },
-    { icon: "♾️", name: "Вечный", unlocked: level >= 100 }
-  ];
-
-  const levelsHTML = Array.from({ length: 100 }, (_, index) => {
-    const number = index + 1;
-    const itemRank = ranks[Math.floor(index / 10)];
-    const unlocked = number <= level;
-    const current = number === level;
-
-    return `
-      <div class="level-feed-item
-        ${unlocked ? "level-unlocked" : "level-locked"}
-        ${current ? "level-current" : ""}">
-
-        <div class="level-feed-icon">${itemRank.icon}</div>
-
-        <div class="level-feed-info">
-          <strong>Уровень ${number}</strong>
-          <span>${itemRank.name}</span>
-          <small>${(number - 1) * 5} заявок</small>
-        </div>
-
-        <div class="level-feed-status">
-          ${current ? "Текущий" : unlocked ? "Открыт" : "Закрыт"}
-        </div>
-      </div>
-    `;
-  }).join("");
-
+  // Только PRO-карточка — без достижений и списка уровней
   dashboard.innerHTML = `
     <div class="pro-card">
       <div class="pro-top">
@@ -522,6 +488,63 @@ function renderProDashboard() {
         </div>
       </div>
     </div>
+  `;
+
+  // Достижения
+  const achievements = [
+    { icon: "👋", name: "Первый визит", unlocked: true },
+    { icon: "📝", name: "Первая заявка", unlocked: orderCount >= 1 },
+    { icon: "🔥", name: "Пять заявок", unlocked: orderCount >= 5 },
+    { icon: "💎", name: "Двадцать заявок", unlocked: orderCount >= 20 },
+    { icon: "👑", name: "Пятьдесят заявок", unlocked: orderCount >= 50 },
+    { icon: "🏆", name: "Сто заявок", unlocked: orderCount >= 100 },
+    { icon: "🐉", name: "Двести заявок", unlocked: orderCount >= 200 },
+    { icon: "♾️", name: "Вечный", unlocked: level >= 100 }
+  ];
+
+  const achievementsHTML = achievements.map(item => `
+    <div class="achievement ${item.unlocked ? "" : "locked"}">
+      <span class="achievement-icon">${item.icon}</span>
+      <strong>${item.name}</strong>
+      <div>${item.unlocked ? "Открыто" : "Закрыто"}</div>
+    </div>
+  `).join("");
+
+  // Все 100 уровней
+  const levelsHTML = Array.from({ length: 100 }, (_, index) => {
+    const number = index + 1;
+    const itemRank = ranks[Math.floor(index / 10)];
+    const unlocked = number <= level;
+    const current = number === level;
+
+    return `
+      <div class="level-feed-item
+        ${unlocked ? "level-unlocked" : "level-locked"}
+        ${current ? "level-current" : ""}">
+
+        <div class="level-feed-icon">${itemRank.icon}</div>
+
+        <div class="level-feed-info">
+          <strong>Уровень ${number}</strong>
+          <span>${itemRank.name}</span>
+          <small>${(number - 1) * 5} заявок</small>
+        </div>
+
+        <div class="level-feed-status">
+          ${current ? "Текущий" : unlocked ? "Открыт" : "Закрыт"}
+        </div>
+      </div>
+    `;
+  }).join("");
+
+  extras.innerHTML = `
+    <div class="pro-achievements">
+      <h3>🏆 Мои достижения</h3>
+
+      <div class="achievement-list">
+        ${achievementsHTML}
+      </div>
+    </div>
 
     <div class="pro-stats">
       <div class="pro-stat">
@@ -536,25 +559,11 @@ function renderProDashboard() {
     </div>
 
     <div class="pro-achievements">
-      <h3>🏆 Мои достижения</h3>
-
-      <div class="achievement-list">
-        ${achievements.map(item => `
-          <div class="achievement ${item.unlocked ? "" : "locked"}">
-            <span class="achievement-icon">${item.icon}</span>
-            <strong>${item.name}</strong>
-            <div>${item.unlocked ? "Открыто" : "Закрыто"}</div>
-          </div>
-        `).join("")}
-      </div>
-    </div>
-
-    <div class="pro-achievements">
       <h3>⭐ Система уровней</h3>
 
       <p style="color:#aaa;font-size:13px">
         Твой уровень: ${level} из 100.
-        Все уровни скрыты, пока ты не откроешь ленту.
+        Нажми кнопку, чтобы открыть все уровни.
       </p>
 
       <button
@@ -573,6 +582,19 @@ function renderProDashboard() {
       Профиль создан ${formatDate(registrationDate)}
     </div>
   `;
+
+  // PRO-карточка перед полями профиля
+  panel.prepend(dashboard);
+
+  // Достижения и уровни после полей профиля,
+  // но перед заголовком и списком заявок
+  const message = document.getElementById("profileMessage");
+
+  if (message) {
+    message.insertAdjacentElement("afterend", extras);
+  } else {
+    dashboard.insertAdjacentElement("afterend", extras);
+  }
 
   const toggle = document.getElementById("levelsToggle");
   const feed = document.getElementById("levelsFeed");
