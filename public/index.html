@@ -39,7 +39,6 @@
       background: #090909 !important;
       opacity: 1;
       visibility: visible;
-
       transition: opacity .85s ease, visibility .85s ease;
     }
 
@@ -93,13 +92,20 @@
       }
     }
 
-    /* НИЖНЯЯ ЗАКРЕПЛЁННАЯ ПАНЕЛЬ */
+    /* НИЖНЯЯ ПАНЕЛЬ ПО ЦЕНТРУ */
 
     .bottom-navigation {
       position: fixed !important;
-      left: 12px !important;
-      right: 12px !important;
+
+      left: 50% !important;
+      right: auto !important;
       bottom: calc(10px + env(safe-area-inset-bottom)) !important;
+
+      transform: translateX(-50%) !important;
+
+      width: calc(100% - 24px) !important;
+      max-width: 500px !important;
+      box-sizing: border-box !important;
 
       z-index: 2147483000 !important;
 
@@ -117,8 +123,6 @@
 
       backdrop-filter: blur(15px);
       -webkit-backdrop-filter: blur(15px);
-
-      transform: none !important;
     }
 
     .bottom-navigation a {
@@ -157,14 +161,6 @@
     html {
       scroll-behavior: smooth;
       scroll-padding-top: 85px;
-    }
-
-    @media (min-width: 800px) {
-      .bottom-navigation {
-        left: auto !important;
-        right: 25px !important;
-        width: 340px;
-      }
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -325,7 +321,7 @@
   © 2026 VechnyyUC · DEMO PROJECT
 </footer>
 
-<!-- ЗАКРЕПЛЁННАЯ НАВИГАЦИЯ -->
+<!-- ЗАКРЕПЛЁННАЯ НИЖНЯЯ ПАНЕЛЬ -->
 <nav class="bottom-navigation" aria-label="Основная навигация">
 
   <a href="#catalog" data-section="catalog">
@@ -345,7 +341,6 @@
 
 </nav>
 
-<!-- СКРИПТЫ -->
 <script src="/app.js?v=5" defer></script>
 <script src="/snow.js?v=1" defer></script>
 <script src="/background.js?v=1" defer></script>
@@ -374,7 +369,7 @@
 
   setTimeout(hideLoader, 10000);
 
-  // ПОДСВЕТКА АКТИВНОГО РАЗДЕЛА
+  // ПОДСВЕТКА РАЗДЕЛОВ
   const navigationLinks = document.querySelectorAll(
     ".bottom-navigation a[data-section]"
   );
