@@ -102,8 +102,6 @@ checkPlayerIdButton.addEventListener("click", () => {
     "✓ Формат ID корректный. Существование игрового аккаунта пока не подтверждено.";
 });
 
-// Если ID изменился, старый результат проверки больше не актуален.
-
 playerIdInput.addEventListener("input", () => {
   playerIdStatus.textContent = "";
 });
@@ -192,10 +190,11 @@ products.addEventListener("click", event => {
       "Сначала добавь корректный Player ID в личном кабинете.";
 
     document.getElementById("account").scrollIntoView({
-      behavior: "smooth"
+      behavior: "smooth",
+      block: "start"
     });
 
-    playerIdInput.focus();
+    playerIdInput.focus({ preventScroll: true });
     return;
   }
 
@@ -220,7 +219,19 @@ products.addEventListener("click", event => {
     "Тестовая заявка создана. Реальное пополнение не выполняется.";
 
   document.getElementById("account").scrollIntoView({
-    behavior: "smooth"
+    behavior: "smooth",
+    block: "start"
+  });
+});
+
+// ЗАЩИТА ОТ ЛИШНЕЙ ПРОКРУТКИ ПРИ ФОКУСЕ
+
+[playerIdInput, playerNameInput].forEach(input => {
+  input.addEventListener("focus", () => {
+    input.scrollIntoView({
+      behavior: "smooth",
+      block: "center"
+    });
   });
 });
 
