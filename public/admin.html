@@ -1,0 +1,155 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VECHNYYUC — Admin</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 25px;
+      background: #101010;
+      color: white;
+      font-family: Arial, sans-serif;
+    }
+    h1 { color: #ff3030; }
+    .panel {
+      max-width: 1000px;
+      margin: auto;
+    }
+    .toolbar {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin: 20px 0;
+    }
+    input, select, button {
+      padding: 12px;
+      border-radius: 8px;
+      border: 1px solid #444;
+      background: #202020;
+      color: white;
+    }
+    button {
+      background: #c90000;
+      border: 0;
+      cursor: pointer;
+    }
+    .order {
+      background: #202020;
+      border: 1px solid #383838;
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 12px;
+      overflow-wrap: anywhere;
+    }
+    .status { color: #ffb347; }
+    .muted { color: #aaa; }
+  </style>
+</head>
+<body>
+  <main class="panel">
+    <h1>VECHNYYUC ADMIN</h1>
+    <p class="muted">Панель тестовых заказов</p>
+
+    <div class="toolbar">
+      <input id="search" placeholder="Поиск по номеру заказа">
+      <select id="filter">
+        <option value="all">Все статусы</option>
+        <option value="demo_pending">Ожидает обработки</option>
+      </select>
+      <button id="refresh">Обновить</button>
+    </div>
+
+    <p id="count">Загрузка...</p>
+    <section id="orders"></section>
+  </main>
+
+  <script>
+    const ordersBox = document.getElementById("orders");
+    const search = document.getElementById("search");
+    const filter = document.getElementById("filter");
+    const count = document.getElementById("count");
+
+    let allOrders = [];
+
+    function render() {
+      const query = search.value.trim().toLowerCase();
+      const status = filter.value;
+
+      const visible = allOrders.filter(order => {
+        const matchesSearch =
+          order.orderId.toLowerCase().includes(query);
+
+        const matchesStatus =
+          status === "all" || order.status === status;
+
+        return matchesSearch && matchesStatus;
+      });
+
+      count.textContent = "Заказов: " + visible.length;
+      ordersBox.replaceChildren();
+
+      if (!visible.length) {
+        ordersBox.textContent = "Заказов пока нет.";
+        return;
+      }
+
+      visible.forEach(order => {
+        const card = document.createElement("article");
+        card.className = "order";
+
+        const title = document.createElement("h3");
+        title.textContent = order.uc + " UC";
+
+        const number = document.createElement("p");
+        number.textContent = "Номер: " + order.orderId;
+
+        const price = document.createElement("p");
+        price.textContent =
+          "Сумма: " + order.price.toLocaleString("ru-RU") + " ₽";
+
+        const state = document.createElement("p");
+        state.className = "status";
+        state.textContent = "Статус: " + order.status;
+
+        const date = document.createElement("p");
+        date.className = "muted";
+        date.textContent =
+          "Создан: " + new Date(order.createdAt).toLocaleString("ru-RU");
+
+        card.append(title, number, price, state, date);
+        ordersBox.appendChild(card);
+      });
+    }
+
+    async function loadOrders() {
+      try {
+        const response = await fetch("/api/admin/orders", {
+          cache: "no-store"
+        });
+
+        if (!response.ok) {
+          throw new Error("Ошибка загрузки");
+        }
+
+        const result = await response.json();
+        allOrders = result.orders || [];
+        render();
+      } catch (error) {
+        count.textContent = "Не удалось загрузить заказы.";
+      }
+    }
+
+    document.getElementById("refresh")
+      .addEventListener("click", loadOrders);
+
+    search.addEventListener("input", render);
+    filter.addEventListener("change", render);
+
+    loadOrders();
+    setInterval(loadOrders, 15000);
+  </script>
+</body>
+</html>
