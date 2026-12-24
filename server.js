@@ -524,7 +524,7 @@ const server = http.createServer(async (req, res) => {
           capture: true,
           confirmation: {
             type: "redirect",
-            return_url: SITE_URL + "/track.html"
+            return_url: SITE_URL + "/track.html?id=" + encodeURIComponent(id)
           },
           metadata: { order_id: id }
         })
@@ -671,6 +671,7 @@ const server = http.createServer(async (req, res) => {
 
       return sendJson(res, 200, {
         success: true,
+        demo: !LIVE,
         order: result.rows[0]
       });
     }
@@ -688,6 +689,7 @@ const server = http.createServer(async (req, res) => {
 
       return sendJson(res, 200, {
         success: true,
+        demo: !LIVE,
         orders: result.rows
       });
     }
