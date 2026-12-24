@@ -483,7 +483,7 @@ function renderProDashboard() {
           ${
             level >= 100
               ? "🏆 Максимальный уровень достигнут!"
-              : `До уровня ${level + 1} осталось ${remaining} тестовых заявок`
+              : `До уровня ${level + 1} осталось ${remaining} заказов`
           }
         </div>
       </div>
@@ -549,7 +549,7 @@ function renderProDashboard() {
     <div class="pro-stats">
       <div class="pro-stat">
         <div class="pro-stat-value">${orderCount}</div>
-        <div class="pro-stat-label">Тестовые заявки</div>
+        <div class="pro-stat-label">Мои заказы</div>
       </div>
 
       <div class="pro-stat">
@@ -629,7 +629,7 @@ function renderOrders() {
     row.className = "order-row";
 
     const title = document.createElement("strong");
-    title.textContent = `${order.uc} UC — тестовая заявка`;
+    title.textContent = `${order.uc} UC — заказ`;
 
     const id = document.createElement("p");
     id.textContent = `Номер: ${order.order_id}`;
@@ -638,7 +638,7 @@ function renderOrders() {
     paymentLink.className = "button";
     paymentLink.href =
       `/payment.html?order=${encodeURIComponent(order.order_id)}`;
-    paymentLink.textContent = "Тестовая оплата";
+    paymentLink.textContent = "Оплатить";
 
     const trackLink = document.createElement("a");
     trackLink.className = "button";
@@ -674,12 +674,12 @@ function renderPackages() {
     priceText.textContent = `${price.toLocaleString("ru-RU")} ₽`;
 
     const note = document.createElement("p");
-    note.textContent = "Демонстрационный пакет";
+    note.textContent = "Пополнение по Player ID";
 
     const button = document.createElement("button");
     button.type = "button";
     button.className = "button";
-    button.textContent = "Создать тестовую заявку";
+    button.textContent = "Купить";
 
     button.addEventListener("click", async () => {
       const playerIdElement = document.getElementById("playerId");
@@ -724,7 +724,7 @@ function renderPackages() {
       } catch (error) {
         alert(error.message);
         button.disabled = false;
-        button.textContent = "Создать тестовую заявку";
+        button.textContent = "Купить";
       }
     });
 
