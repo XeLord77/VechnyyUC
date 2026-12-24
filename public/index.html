@@ -12,9 +12,144 @@
 
   <link rel="stylesheet" href="/style.css?v=6">
   <link rel="stylesheet" href="/effects.css?v=3">
+
+  <style>
+    /* Экран загрузки */
+    #siteLoader {
+      position: fixed;
+      inset: 0;
+      z-index: 99999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      background: #090909;
+      transition: opacity .55s ease, visibility .55s ease;
+    }
+
+    #siteLoader.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .loader-logo {
+      font-size: 38px;
+      font-weight: 900;
+      letter-spacing: 3px;
+      color: white;
+      animation: logoPulse 1.4s infinite ease-in-out;
+    }
+
+    .loader-logo span {
+      color: #ff303b;
+    }
+
+    .loader-spinner {
+      width: 43px;
+      height: 43px;
+      margin-top: 27px;
+      border: 4px solid rgba(255,255,255,.12);
+      border-top-color: #ff303b;
+      border-radius: 50%;
+      animation: loaderSpin .8s linear infinite;
+    }
+
+    .loader-text {
+      margin-top: 18px;
+      color: #aaa;
+      font-size: 12px;
+      letter-spacing: 3px;
+    }
+
+    @keyframes loaderSpin {
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes logoPulse {
+      0%, 100% { opacity: .65; transform: scale(.97); }
+      50% { opacity: 1; transform: scale(1.04); }
+    }
+
+    /* Нижняя навигация */
+    .bottom-navigation {
+      position: fixed;
+      left: 12px;
+      right: 12px;
+      bottom: calc(10px + env(safe-area-inset-bottom));
+      z-index: 1000;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 7px;
+      padding: 9px;
+      background: rgba(15,15,18,.94);
+      border: 1px solid rgba(255,65,65,.35);
+      border-radius: 18px;
+      box-shadow: 0 8px 35px rgba(0,0,0,.55);
+      backdrop-filter: blur(15px);
+      -webkit-backdrop-filter: blur(15px);
+    }
+
+    .bottom-navigation a {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 5px;
+      padding: 9px 3px;
+      color: #aaa;
+      text-decoration: none;
+      font-size: 11px;
+      font-weight: 700;
+      border-radius: 12px;
+      transition: .2s ease;
+    }
+
+    .bottom-navigation a.active {
+      color: white;
+      background: rgba(255,48,59,.18);
+      box-shadow: inset 0 0 0 1px rgba(255,48,59,.35);
+    }
+
+    .bottom-navigation .nav-icon {
+      font-size: 21px;
+      line-height: 1;
+    }
+
+    /* Чтобы панель не закрывала содержимое */
+    body {
+      padding-bottom: 110px;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      scroll-padding-top: 85px;
+    }
+
+    @media (min-width: 800px) {
+      .bottom-navigation {
+        left: auto;
+        right: 25px;
+        width: 340px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      .loader-logo { animation: none; }
+      .loader-spinner { animation-duration: 2s; }
+    }
+  </style>
 </head>
 
 <body>
+
+<!-- Экран загрузки -->
+<div id="siteLoader" role="status" aria-label="Загрузка сайта">
+  <div class="loader-logo">VECHNYY<span>UC</span></div>
+  <div class="loader-spinner"></div>
+  <div class="loader-text">ЗАГРУЗКА САЙТА...</div>
+</div>
 
 <header class="topbar">
   <a class="logo" href="/">VECHNYY<span>UC</span></a>
@@ -30,7 +165,7 @@
 <main>
 
   <!-- Главный экран -->
-  <section class="hero wrap">
+  <section class="hero wrap" id="home">
     <div class="hero-content">
       <p class="eyebrow">PUBG MOBILE · DEMO PROJECT</p>
 
@@ -103,7 +238,7 @@
   </section>
 
   <!-- Отслеживание -->
-  <section class="wrap section">
+  <section class="wrap section" id="tracking">
     <div class="panel">
       <h2>Отслеживание заявки</h2>
       <p>Проверь статус своей тестовой заявки по её номеру.</p>
@@ -115,7 +250,7 @@
   </section>
 
   <!-- О проекте -->
-  <section class="wrap section">
+  <section class="wrap section" id="about">
     <div class="panel">
       <h2>О проекте</h2>
 
@@ -149,9 +284,89 @@
   © 2026 VechnyyUC · DEMO PROJECT
 </footer>
 
+<!-- Закреплённая нижняя навигация -->
+<nav class="bottom-navigation" aria-label="Основная навигация">
+
+  <a href="#catalog" data-section="catalog">
+    <span class="nav-icon">🛍️</span>
+    <span>Каталог</span>
+  </a>
+
+  <a href="#account" data-section="account">
+    <span class="nav-icon">👤</span>
+    <span>Профиль</span>
+  </a>
+
+  <a
+    href="/support.html"
+    data-section="support"
+  >
+    <span class="nav-icon">💬</span>
+    <span>Поддержка</span>
+  </a>
+
+</nav>
+
 <script src="/app.js?v=5" defer></script>
 <script src="/snow.js?v=1" defer></script>
 <script src="/background.js?v=1" defer></script>
+
+<script>
+  // Скрытие экрана загрузки
+  window.addEventListener("load", function () {
+    const loader = document.getElementById("siteLoader");
+
+    setTimeout(function () {
+      loader.classList.add("hidden");
+    }, 350);
+  });
+
+  // Защита от бесконечной заставки при медленной загрузке
+  setTimeout(function () {
+    const loader = document.getElementById("siteLoader");
+    if (loader) loader.classList.add("hidden");
+  }, 10000);
+
+  // Подсветка текущего раздела
+  const navigationLinks = document.querySelectorAll(
+    ".bottom-navigation a[data-section]"
+  );
+
+  const sections = [
+    document.getElementById("catalog"),
+    document.getElementById("account")
+  ];
+
+  function updateNavigation() {
+    const marker = window.scrollY + window.innerHeight * 0.35;
+    let activeSection = "";
+
+    sections.forEach(function (section) {
+      if (
+        section &&
+        marker >= section.offsetTop &&
+        marker < section.offsetTop + section.offsetHeight
+      ) {
+        activeSection = section.id;
+      }
+    });
+
+    navigationLinks.forEach(function (link) {
+      link.classList.toggle(
+        "active",
+        link.dataset.section === activeSection
+      );
+    });
+  }
+
+  window.addEventListener("scroll", updateNavigation, {
+    passive: true
+  });
+
+  window.addEventListener("resize", updateNavigation);
+
+  updateNavigation();
+</script>
 
 </body>
 </html>
