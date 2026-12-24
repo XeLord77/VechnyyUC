@@ -22,13 +22,11 @@ const TELEGRAM_WEBHOOK_SECRET =
 const TELEGRAM_BOT_USERNAME =
   (process.env.TELEGRAM_BOT_USERNAME || "").replace(/^@/, "");
 
-// Без ключей ЮKassa сайт работает в демо-режиме
-const YK_SHOP_ID = process.env.YK_SHOP_ID || "";
-const YK_SECRET = process.env.YK_SECRET || "";
-const LIVE = Boolean(YK_SHOP_ID && YK_SECRET);
-// Ручная оплата по СБП: деньги настоящие, проверяет администратор
+// Только демонстрационный режим.
+// Реальные платежи и выдача UC отключены.
+const LIVE = false;
 const MANUAL_SBP = false;
-const DEMO = !LIVE && !MANUAL_SBP;
+const DEMO = true;
 
 if (!process.env.DATABASE_URL) {
   console.error("DATABASE_URL is missing.");
@@ -42,12 +40,25 @@ const pool = new Pool({
     : { rejectUnauthorized: false }
 });
 
+// Цены из исходного server.js
 const packages = {
-  60: 85, 120: 165, 325: 435, 385: 507,
-  660: 840, 720: 920, 985: 1261, 1320: 1676,
-  1800: 2092, 3850: 4179, 9900: 10507,
-  11950: 12596, 16200: 16839, 24300: 25259,
-  32400: 33677, 40500: 42996, 81000: 84165
+  60: 85,
+  120: 165,
+  325: 435,
+  385: 507,
+  660: 840,
+  720: 920,
+  985: 1261,
+  1320: 1676,
+  1800: 2092,
+  3850: 4179,
+  9900: 10507,
+  11950: 12596,
+  16200: 16839,
+  24300: 25259,
+  32400: 33677,
+  40500: 42996,
+  81000: 84165
 };
 
 function sendJson(res, status, data) {
@@ -91,6 +102,7 @@ function checkAdmin(req) {
 
   const decoded = Buffer.from(header.slice(6), "base64").toString();
   const separator = decoded.indexOf(":");
+
   if (separator < 0) return false;
 
   const user = decoded.slice(0, separator);
@@ -99,8 +111,10 @@ function checkAdmin(req) {
   const hash = value =>
     crypto.createHash("sha256").update(value).digest();
 
-  return crypto.timingSafeEqual(hash(user), hash(ADMIN_USER)) &&
-    crypto.timingSafeEqual(hash(password), hash(ADMIN_PASSWORD));
+  return (
+    crypto.timingSafeEqual(hash(user), hash(ADMIN_USER)) &&
+    crypto.timingSafeEqual(hash(password), hash(ADMIN_PASSWORD))
+  );
 }
 
 function requireAdmin(req, res) {
@@ -159,21 +173,29 @@ function telegramRequest(method, data = {}) {
   });
 }
 
-async function sendTelegramMessage(chatId, message) {
+async function sendTelegramMessage(chatId, message, replyMarkup) {
   if (!chatId) return;
 
-  await telegramRequest("sendMessage", {
+  const data = {
     chat_id: chatId,
     text: message
-  });
+  };
+
+  if (replyMarkup) {
+    data.reply_markup = replyMarkup;
+  }
+
+  return telegramRequest("sendMessage", data);
 }
 
-// Уведомление администратору и покупателю
 async function notifyBoth(order, message) {
-  // Set убирает дубль, если админ и покупатель — один и тот же чат
-  for (const chatId of new Set(
-    [TELEGRAM_CHAT_ID, order.telegram_chat_id].filter(Boolean).map(String)
-  )) {
+  const chatIds = new Set(
+    [TELEGRAM_CHAT_ID, order.telegram_chat_id]
+      .filter(Boolean)
+      .map(String)
+  );
+
+  for (const chatId of chatIds) {
     try {
       await sendTelegramMessage(chatId, message);
     } catch (error) {
@@ -189,32 +211,9 @@ function orderMessage(order, title, status) {
     `Player ID: ${order.player_id}\n` +
     `Количество: ${order.uc} UC\n` +
     `Сумма: ${order.price} ₽\n` +
-    `Статус: ${status}` +
-    (!DEMO
-      ? ""
-      : "\n\nЭто демонстрационная заявка. Реальные деньги не списываются, UC не выдаются.")
+    `Статус: ${status}\n\n` +
+    "Это демонстрационная заявка. Реальные деньги не списываются, UC не выдаются."
   );
-}
-
-async function yookassa(apiPath, options = {}) {
-  const key = Buffer.from(`${YK_SHOP_ID}:${YK_SECRET}`).toString("base64");
-
-  const response = await fetch(
-    "https://api.yookassa.ru/v3/payments" + apiPath,
-    {
-      ...options,
-      headers: {
-        Authorization: "Basic " + key,
-        "Content-Type": "application/json",
-        ...options.headers
-      },
-      signal: AbortSignal.timeout(20000)
-    }
-  );
-
-  if (!response.ok) throw new Error("YooKassa " + response.status);
-
-  return response.json();
 }
 
 async function initializeDatabase() {
@@ -240,6 +239,11 @@ async function initializeDatabase() {
   `);
 
   await pool.query(`
+    ALTER TABLE orders
+    ADD COLUMN IF NOT EXISTS items JSONB NOT NULL DEFAULT '[]'::jsonb
+  `);
+
+  await pool.query(`
     CREATE TABLE IF NOT EXISTS telegram_links (
       token TEXT PRIMARY KEY,
       chat_id TEXT,
@@ -248,7 +252,394 @@ async function initializeDatabase() {
     )
   `);
 
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS telegram_bot_sessions (
+      chat_id TEXT PRIMARY KEY,
+      state TEXT NOT NULL DEFAULT 'menu',
+      cart JSONB NOT NULL DEFAULT '[]'::jsonb,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )
+  `);
+
   console.log("Database ready");
+}
+
+async function getBotSession(chatId) {
+  const result = await pool.query(
+    `INSERT INTO telegram_bot_sessions (chat_id)
+     VALUES ($1)
+     ON CONFLICT (chat_id) DO UPDATE
+     SET updated_at = NOW()
+     RETURNING *`,
+    [String(chatId)]
+  );
+
+  return result.rows[0];
+}
+
+async function saveBotSession(chatId, state, cart) {
+  await pool.query(
+    `INSERT INTO telegram_bot_sessions (chat_id, state, cart)
+     VALUES ($1, $2, $3::jsonb)
+     ON CONFLICT (chat_id) DO UPDATE
+     SET state = $2, cart = $3::jsonb, updated_at = NOW()`,
+    [String(chatId), state, JSON.stringify(cart)]
+  );
+}
+
+async function botMenu(chatId) {
+  const session = await getBotSession(chatId);
+  await saveBotSession(chatId, "menu", session.cart);
+
+  return telegramRequest("sendMessage", {
+    chat_id: chatId,
+    text:
+      "🎮 VechnyyUC\n\n" +
+      "Добро пожаловать!\n" +
+      "Выбери нужный раздел.\n\n" +
+      "Все заказы демонстрационные.",
+    reply_markup: {
+      inline_keyboard: [
+        [{ text: "📦 Каталог UC", callback_data: "catalog" }],
+        [{ text: "🛒 Корзина", callback_data: "cart" }],
+        [{ text: "📋 Мои заказы", callback_data: "orders" }],
+        [{ text: "💬 Поддержка", url: "https://t.me/TERRORiST_MILF" }]
+      ]
+    }
+  });
+}
+
+async function botCatalog(chatId) {
+  const buttons = Object.entries(packages).map(([uc, price]) => [{
+    text: `${uc} UC — ${price} ₽`,
+    callback_data: `add:${uc}`
+  }]);
+
+  buttons.push([{ text: "🛒 Корзина", callback_data: "cart" }]);
+  buttons.push([{ text: "⬅️ Главное меню", callback_data: "menu" }]);
+
+  return telegramRequest("sendMessage", {
+    chat_id: chatId,
+    text: "📦 Каталог UC\n\nВыбери пакет:",
+    reply_markup: { inline_keyboard: buttons }
+  });
+}
+
+async function botCart(chatId) {
+  const session = await getBotSession(chatId);
+  const cart = Array.isArray(session.cart) ? session.cart : [];
+
+  if (!cart.length) {
+    return telegramRequest("sendMessage", {
+      chat_id: chatId,
+      text: "🛒 Корзина пока пустая.",
+      reply_markup: {
+        inline_keyboard: [
+          [{ text: "📦 Открыть каталог", callback_data: "catalog" }],
+          [{ text: "⬅️ Главное меню", callback_data: "menu" }]
+        ]
+      }
+    });
+  }
+
+  let totalUC = 0;
+  let totalPrice = 0;
+  const lines = [];
+  const buttons = [];
+
+  for (const item of cart) {
+    const uc = Number(item.uc);
+    const quantity = Number(item.quantity);
+
+    if (
+      !Object.prototype.hasOwnProperty.call(packages, uc) ||
+      !Number.isInteger(quantity) ||
+      quantity < 1
+    ) continue;
+
+    totalUC += uc * quantity;
+    totalPrice += packages[uc] * quantity;
+
+    lines.push(`${uc} UC × ${quantity} — ${packages[uc] * quantity} ₽`);
+
+    buttons.push([{
+      text: `❌ Удалить ${uc} UC`,
+      callback_data: `remove:${uc}`
+    }]);
+  }
+
+  lines.push("");
+  lines.push(`Всего: ${totalUC} UC`);
+  lines.push(`Сумма: ${totalPrice} ₽`);
+
+  buttons.push([{ text: "✅ Оформить тестовый заказ", callback_data: "checkout" }]);
+  buttons.push([{ text: "📦 Добавить ещё", callback_data: "catalog" }]);
+  buttons.push([{ text: "⬅️ Главное меню", callback_data: "menu" }]);
+
+  return telegramRequest("sendMessage", {
+    chat_id: chatId,
+    text:
+      "🛒 Твоя корзина:\n\n" +
+      lines.join("\n") +
+      "\n\nДемо-режим: оплата и выдача UC не выполняются.",
+    reply_markup: { inline_keyboard: buttons }
+  });
+}
+async function botOrders(chatId) {
+  const result = await pool.query(
+    `SELECT order_id, player_id, uc, price, status, created_at
+     FROM orders
+     WHERE telegram_chat_id = $1
+     ORDER BY created_at DESC
+     LIMIT 10`,
+    [String(chatId)]
+  );
+
+  if (!result.rows.length) {
+    return sendTelegramMessage(chatId, "📋 У тебя пока нет заказов.");
+  }
+
+  const lines = result.rows.map(order =>
+    `Заказ: ${order.order_id}\n` +
+    `Player ID: ${order.player_id}\n` +
+    `${order.uc} UC — ${order.price} ₽\n` +
+    `Статус: ${order.status}`
+  );
+
+  return sendTelegramMessage(
+    chatId,
+    "📋 Последние заказы:\n\n" + lines.join("\n\n")
+  );
+}
+
+async function handleBotCallback(query) {
+  const chatId = query.message?.chat?.id;
+  const data = query.data || "";
+
+  if (!chatId) return;
+
+  await telegramRequest("answerCallbackQuery", {
+    callback_query_id: query.id
+  });
+
+  if (data === "menu") return botMenu(chatId);
+  if (data === "catalog") return botCatalog(chatId);
+  if (data === "cart") return botCart(chatId);
+  if (data === "orders") return botOrders(chatId);
+
+  if (data.startsWith("add:")) {
+    const uc = Number(data.slice(4));
+
+    if (!Object.prototype.hasOwnProperty.call(packages, uc)) return;
+
+    const session = await getBotSession(chatId);
+    const cart = Array.isArray(session.cart) ? session.cart : [];
+    const item = cart.find(entry => Number(entry.uc) === uc);
+
+    if (item) {
+      item.quantity += 1;
+    } else {
+      cart.push({ uc, quantity: 1 });
+    }
+
+    await saveBotSession(chatId, "menu", cart);
+
+    return sendTelegramMessage(
+      chatId,
+      `✅ Пакет ${uc} UC добавлен в корзину.`,
+      {
+        inline_keyboard: [
+          [{ text: "🛒 Открыть корзину", callback_data: "cart" }],
+          [{ text: "📦 Продолжить выбор", callback_data: "catalog" }]
+        ]
+      }
+    );
+  }
+
+  if (data.startsWith("remove:")) {
+    const uc = Number(data.slice(7));
+    const session = await getBotSession(chatId);
+
+    const cart = (Array.isArray(session.cart) ? session.cart : [])
+      .filter(item => Number(item.uc) !== uc);
+
+    await saveBotSession(chatId, "menu", cart);
+    return botCart(chatId);
+  }
+
+  if (data === "checkout") {
+    const session = await getBotSession(chatId);
+    const cart = Array.isArray(session.cart) ? session.cart : [];
+
+    if (!cart.length) {
+      return sendTelegramMessage(
+        chatId,
+        "Корзина пуста. Сначала выбери пакет."
+      );
+    }
+
+    await saveBotSession(chatId, "awaiting_player_id", cart);
+
+    return sendTelegramMessage(
+      chatId,
+      "✏️ Введи свой Player ID.\n\n" +
+      "Отправь только цифры — от 5 до 20 символов.\n" +
+      "Это будет тестовая заявка. UC не выдаются."
+    );
+  }
+
+  if (data.startsWith("demo:")) {
+    const orderId = data.slice(5);
+
+    const result = await pool.query(
+      `UPDATE orders
+       SET status = 'demo_paid'
+       WHERE order_id = $1
+         AND telegram_chat_id = $2
+         AND status = 'demo_pending'
+       RETURNING order_id, player_id, uc, price, status, telegram_chat_id`,
+      [orderId, String(chatId)]
+    );
+
+    if (!result.rows.length) {
+      return sendTelegramMessage(
+        chatId,
+        "Тестовая заявка не найдена или уже обработана."
+      );
+    }
+
+    const order = result.rows[0];
+
+    await sendTelegramMessage(
+      chatId,
+      `🧪 Тестовый сценарий завершён!\n\n` +
+      `Заказ: ${order.order_id}\n` +
+      `Статус: demo_paid\n\n` +
+      `Реальная оплата не производилась. UC не выдавались.`
+    );
+
+    await notifyBoth(
+      order,
+      orderMessage(
+        order,
+        "🧪 Тестовая оплата в боте",
+        "Тестовая оплата подтверждена"
+      )
+    );
+  }
+}
+
+async function handleBotText(message) {
+  const chatId = message.chat?.id;
+  const text = String(message.text || "").trim();
+
+  if (!chatId || text.startsWith("/")) return;
+
+  const session = await getBotSession(chatId);
+
+  if (session.state !== "awaiting_player_id") {
+    return sendTelegramMessage(
+      chatId,
+      "Открой меню командой /start и выбери нужный раздел."
+    );
+  }
+
+  if (!/^\d{5,20}$/.test(text)) {
+    return sendTelegramMessage(
+      chatId,
+      "❌ Неверный формат. Player ID должен содержать от 5 до 20 цифр. Попробуй ещё раз."
+    );
+  }
+
+  const cart = Array.isArray(session.cart) ? session.cart : [];
+
+  let totalUC = 0;
+  let totalPrice = 0;
+  const validItems = [];
+
+  for (const item of cart) {
+    const uc = Number(item.uc);
+    const quantity = Number(item.quantity);
+
+    if (
+      !Object.prototype.hasOwnProperty.call(packages, uc) ||
+      !Number.isInteger(quantity) ||
+      quantity < 1 ||
+      quantity > 50
+    ) {
+      continue;
+    }
+
+    totalUC += uc * quantity;
+    totalPrice += packages[uc] * quantity;
+
+    validItems.push({
+      uc,
+      quantity,
+      price: packages[uc]
+    });
+  }
+
+  if (!validItems.length) {
+    await saveBotSession(chatId, "menu", []);
+
+    return sendTelegramMessage(
+      chatId,
+      "Корзина пуста. Открой каталог и выбери пакет."
+    );
+  }
+
+  const orderId = crypto.randomUUID();
+
+  const result = await pool.query(
+    `INSERT INTO orders
+      (order_id, player_id, uc, price, status, telegram_chat_id, items)
+     VALUES ($1, $2, $3, $4, 'demo_pending', $5, $6::jsonb)
+     RETURNING order_id, player_id, uc, price, status, telegram_chat_id`,
+    [
+      orderId,
+      text,
+      totalUC,
+      totalPrice,
+      String(chatId),
+      JSON.stringify(validItems)
+    ]
+  );
+
+  const order = result.rows[0];
+
+  await saveBotSession(chatId, "menu", []);
+
+  await notifyBoth(
+    order,
+    orderMessage(
+      order,
+      "🧪 Новая тестовая заявка из Telegram",
+      "Создана"
+    )
+  );
+
+  return telegramRequest("sendMessage", {
+    chat_id: chatId,
+    text:
+      `✅ Тестовая заявка создана!\n\n` +
+      `Номер: ${order.order_id}\n` +
+      `Player ID: ${order.player_id}\n` +
+      `Количество: ${order.uc} UC\n` +
+      `Сумма: ${order.price} ₽\n` +
+      `Статус: demo_pending\n\n` +
+      `Это демонстрация. Реальные деньги не списываются, UC не выдаются.`,
+    reply_markup: {
+      inline_keyboard: [
+        [{
+          text: "🧪 Проверить демо-оплату",
+          callback_data: `demo:${order.order_id}`
+        }],
+        [{ text: "📋 Мои заказы", callback_data: "orders" }],
+        [{ text: "🏠 Главное меню", callback_data: "menu" }]
+      ]
+    }
+  });
 }
 
 function safeFile(filePath) {
@@ -258,7 +649,6 @@ function safeFile(filePath) {
     ? resolved
     : null;
 }
-
 const server = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, "http://localhost");
@@ -336,7 +726,7 @@ const server = http.createServer(async (req, res) => {
       });
     }
 
-    // Приём обновлений Telegram
+    // Telegram Webhook
     if (pathname === "/api/telegram/webhook" && req.method === "POST") {
       if (
         !TELEGRAM_WEBHOOK_SECRET ||
@@ -347,12 +737,24 @@ const server = http.createServer(async (req, res) => {
       }
 
       const update = await readJson(req);
+
+      if (update.callback_query) {
+        try {
+          await handleBotCallback(update.callback_query);
+        } catch (error) {
+          console.error("Telegram callback error:", error.message);
+        }
+
+        return sendJson(res, 200, { success: true });
+      }
+
       const message = update.message;
       const text = message?.text || "";
       const chatId = message?.chat?.id;
 
-      if (chatId && text.startsWith("/start ")) {
-        const token = text.slice(7).trim();
+      if (chatId && text.startsWith("/start")) {
+        const parts = text.split(/\s+/);
+        const token = parts[1] || "";
 
         if (/^[a-f0-9]{48}$/.test(token)) {
           const result = await pool.query(
@@ -366,22 +768,37 @@ const server = http.createServer(async (req, res) => {
           await sendTelegramMessage(
             chatId,
             result.rows.length
-              ? "✅ Telegram успешно подключён к VechnyyUC!\n\n" +
-                "Теперь ты сможешь получать уведомления о своих заявках."
-              : "Ссылка привязки не найдена. Создай новую ссылку на сайте."
+              ? "✅ Telegram успешно подключён к VechnyyUC!"
+              : "Ссылка привязки не найдена. Можно создать новую на сайте."
           );
         }
-      } else if (chatId && text.startsWith("/start")) {
-        await sendTelegramMessage(
-          chatId,
-          "Привет! Чтобы подключить уведомления, открой личный кабинет VechnyyUC и нажми «Подключить Telegram»."
-        );
+
+        await botMenu(chatId);
+
+        return sendJson(res, 200, { success: true });
+      }
+
+      if (chatId && text === "/menu") {
+        await botMenu(chatId);
+        return sendJson(res, 200, { success: true });
+      }
+
+      if (chatId && text === "/cancel") {
+        const session = await getBotSession(chatId);
+        await saveBotSession(chatId, "menu", session.cart);
+        await botMenu(chatId);
+
+        return sendJson(res, 200, { success: true });
+      }
+
+      if (chatId && text) {
+        await handleBotText(message);
       }
 
       return sendJson(res, 200, { success: true });
     }
 
-    // Включение webhook
+    // Настройка Webhook
     if (
       pathname === "/api/admin/telegram-webhook" &&
       req.method === "POST"
@@ -401,7 +818,7 @@ const server = http.createServer(async (req, res) => {
         const result = await telegramRequest("setWebhook", {
           url: webhookUrl,
           secret_token: TELEGRAM_WEBHOOK_SECRET,
-          allowed_updates: ["message"],
+          allowed_updates: ["message", "callback_query"],
           drop_pending_updates: false
         });
 
@@ -420,7 +837,7 @@ const server = http.createServer(async (req, res) => {
       }
     }
 
-    // Проверка webhook
+    // Проверка Webhook
     if (
       pathname === "/api/admin/telegram-status" &&
       req.method === "GET"
@@ -438,7 +855,7 @@ const server = http.createServer(async (req, res) => {
       });
     }
 
-    // Создание заявки
+    // Создание заявки с сайта
     if (pathname === "/api/orders" && req.method === "POST") {
       const body = await readJson(req);
 
@@ -477,20 +894,25 @@ const server = http.createServer(async (req, res) => {
          VALUES ($1, $2, $3, $4, 'demo_pending', $5)
          RETURNING order_id, player_id, uc, price, status,
                    telegram_chat_id, created_at`,
-        [crypto.randomUUID(), playerId, uc, packages[uc], telegramChatId]
+        [
+          crypto.randomUUID(),
+          playerId,
+          uc,
+          packages[uc],
+          telegramChatId
+        ]
       );
 
       const order = result.rows[0];
 
-      await notifyBoth(order, orderMessage(
+      await notifyBoth(
         order,
-        !DEMO ? "🆕 Новая заявка VechnyyUC" : "🧪 Новая тестовая заявка VechnyyUC",
-        "Создана"
-      ));
+        orderMessage(order, "🧪 Новая тестовая заявка VechnyyUC", "Создана")
+      );
 
       return sendJson(res, 201, {
         success: true,
-        demo: DEMO,
+        demo: true,
         order,
         telegramLinked: Boolean(telegramChatId)
       });
@@ -502,12 +924,15 @@ const server = http.createServer(async (req, res) => {
       pathname.startsWith("/api/orders/") &&
       pathname.endsWith("/claim")
     ) {
-      const id = pathname.slice("/api/orders/".length, -"/claim".length);
+      const id = pathname.slice(
+        "/api/orders/".length,
+        -"/claim".length
+      );
 
-      // Отметка ставится один раз, чтобы не было повторных уведомлений
       const claimed = await pool.query(
         `UPDATE orders SET claimed_at = NOW()
-         WHERE order_id = $1 AND status = 'demo_pending'
+         WHERE order_id = $1
+           AND status = 'demo_pending'
            AND claimed_at IS NULL
          RETURNING *`,
         [id]
@@ -523,15 +948,17 @@ const server = http.createServer(async (req, res) => {
       }
 
       try {
-        if (!TELEGRAM_CHAT_ID) throw new Error("TELEGRAM_CHAT_ID is missing");
+        if (!TELEGRAM_CHAT_ID) {
+          throw new Error("TELEGRAM_CHAT_ID is missing");
+        }
 
-        await sendTelegramMessage(TELEGRAM_CHAT_ID, orderMessage(
-          order,
-          "💸 Клиент нажал «Я оплатил»",
-          "Проверь поступление в банке"
-        ));
+        await sendTelegramMessage(
+          TELEGRAM_CHAT_ID,
+          orderMessage(order, "🧪 Тестовая заявка", "Клиент нажал «Я оплатил»")
+        );
       } catch (error) {
         console.error("Claim notification:", error.message);
+
         await pool.query(
           "UPDATE orders SET claimed_at = NULL WHERE order_id = $1",
           [id]
@@ -539,103 +966,27 @@ const server = http.createServer(async (req, res) => {
 
         return sendJson(res, 502, {
           success: false,
-          error: "Не удалось отправить уведомление. Напишите в поддержку."
+          error: "Не удалось отправить уведомление"
         });
       }
 
       return sendJson(res, 200, { success: true });
     }
 
-    // Создание платежа ЮKassa
+    // Реальные платежи отключены
     if (
       req.method === "POST" &&
       pathname.startsWith("/api/orders/") &&
       pathname.endsWith("/pay")
     ) {
-      if (!LIVE) {
-        return sendJson(res, 503, {
-          success: false,
-          error: "Оплата не настроена"
-        });
-      }
-
-      const id = pathname.slice("/api/orders/".length, -"/pay".length);
-
-      const found = await pool.query(
-        `SELECT price FROM orders
-         WHERE order_id = $1 AND status = 'demo_pending'`,
-        [id]
-      );
-
-      if (!found.rows.length) {
-        return sendJson(res, 404, {
-          success: false,
-          error: "Заявка не найдена или уже оплачена"
-        });
-      }
-
-      const payment = await yookassa("", {
-        method: "POST",
-        headers: { "Idempotence-Key": id },
-        body: JSON.stringify({
-          amount: {
-            value: found.rows[0].price.toFixed(2),
-            currency: "RUB"
-          },
-          capture: true,
-          confirmation: {
-            type: "redirect",
-            return_url: SITE_URL + "/track.html?id=" + encodeURIComponent(id)
-          },
-          metadata: { order_id: id }
-        })
-      });
-
-      return sendJson(res, 200, {
-        success: true,
-        url: payment.confirmation?.confirmation_url
+      return sendJson(res, 503, {
+        success: false,
+        error: "Реальные платежи отключены. Доступен только демо-режим."
       });
     }
 
-    // Уведомление от ЮKassa
-    if (pathname === "/api/yookassa/webhook" && req.method === "POST") {
-      if (!LIVE) return sendJson(res, 503, { success: false });
-
-      const body = await readJson(req);
-      const paymentId = String(body.object?.id || "");
-
-      if (!/^[a-f0-9-]{36}$/.test(paymentId)) {
-        return sendJson(res, 400, { success: false });
-      }
-
-      // Перепроверяем платёж в самой ЮKassa
-      const payment = await yookassa("/" + paymentId);
-
-      if (payment.status === "succeeded") {
-        const paid = await pool.query(
-          `UPDATE orders SET status = 'paid'
-           WHERE order_id = $1
-             AND status = 'demo_pending'
-             AND price = $2
-           RETURNING *`,
-          [payment.metadata?.order_id, Number(payment.amount.value)]
-        );
-
-        const order = paid.rows[0];
-
-        if (order) {
-          await notifyBoth(order, orderMessage(
-            order, "💰 Заказ оплачен", "Оплачен, ожидает пополнения"
-          ));
-        }
-      }
-
-      return sendJson(res, 200, { success: true });
-    }
-
-    // Демо-оплата (отключается, когда заданы ключи ЮKassa)
+    // Демо-оплата с сайта
     if (
-      DEMO &&
       pathname.startsWith("/api/orders/") &&
       pathname.endsWith("/demo-pay") &&
       req.method === "POST"
@@ -662,15 +1013,16 @@ const server = http.createServer(async (req, res) => {
 
       const order = result.rows[0];
 
-      try {
-        await sendTelegramMessage(TELEGRAM_CHAT_ID, orderMessage(
-          order, "🧪 Тестовая оплата VechnyyUC", "Тестовая оплата подтверждена"
-        ));
-      } catch (error) {
-        console.error("Payment notification:", error.message);
-      }
+      await notifyBoth(
+        order,
+        orderMessage(order, "🧪 Тестовая оплата VechnyyUC", "Тестовая оплата подтверждена")
+      );
 
-      return sendJson(res, 200, { success: true, demo: true, order });
+      return sendJson(res, 200, {
+        success: true,
+        demo: true,
+        order
+      });
     }
 
     // Завершение заявки администратором
@@ -685,32 +1037,35 @@ const server = http.createServer(async (req, res) => {
         .slice("/api/admin/orders/".length, -"/complete".length)
         .trim();
 
-      const allowed = LIVE ? ["paid"] : ["demo_pending", "demo_paid", "paid"];
-
       const result = await pool.query(
         `UPDATE orders
-         SET status = $2
-         WHERE order_id = $1 AND status = ANY($3)
-           AND (status = 'paid' OR $4 OR claimed_at IS NOT NULL)
+         SET status = 'demo_completed'
+         WHERE order_id = $1
+           AND status IN ('demo_pending', 'demo_paid')
          RETURNING order_id, player_id, uc, price, status,
                    telegram_chat_id, created_at`,
-        [id, !DEMO ? "completed" : "demo_completed", allowed, DEMO]
+        [id]
       );
 
       if (!result.rows.length) {
         return sendJson(res, 404, {
           success: false,
-          error: "Заявка не найдена, не оплачена или уже завершена"
+          error: "Заявка не найдена или уже завершена"
         });
       }
 
       const order = result.rows[0];
 
-      await notifyBoth(order, orderMessage(
-        order, "✅ Заявка завершена", "Завершена"
-      ));
+      await notifyBoth(
+        order,
+        orderMessage(order, "✅ Тестовая заявка завершена", "Завершена")
+      );
 
-      return sendJson(res, 200, { success: true, demo: DEMO, order });
+      return sendJson(res, 200, {
+        success: true,
+        demo: true,
+        order
+      });
     }
 
     // Получение заявки
@@ -733,17 +1088,18 @@ const server = http.createServer(async (req, res) => {
 
       return sendJson(res, 200, {
         success: true,
-        demo: DEMO,
+        demo: true,
         order: result.rows[0]
       });
     }
 
-    // Список заявок администратора
+    // Заявки администратора
     if (pathname === "/api/admin/orders" && req.method === "GET") {
       if (!requireAdmin(req, res)) return;
 
       const result = await pool.query(
-        `SELECT order_id, player_id, uc, price, status, created_at, claimed_at
+        `SELECT order_id, player_id, uc, price, status,
+                created_at, claimed_at
          FROM orders
          ORDER BY created_at DESC
          LIMIT 500`
@@ -751,7 +1107,7 @@ const server = http.createServer(async (req, res) => {
 
       return sendJson(res, 200, {
         success: true,
-        demo: DEMO,
+        demo: true,
         orders: result.rows
       });
     }
