@@ -1,257 +1,106 @@
-
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Отслеживание заказа | VECHNYYUC</title>
-  <style>
-    * { box-sizing: border-box; }
-
-    body {
-      margin: 0;
-      min-height: 100vh;
-      background: #090909;
-      color: white;
-      font-family: Arial, sans-serif;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      padding: 20px;
-    }
-
-    .container {
-      width: 100%;
-      max-width: 470px;
-      background: #151515;
-      border: 1px solid #333;
-      border-radius: 18px;
-      padding: 28px;
-      box-shadow: 0 0 35px #ff171722;
-    }
-
-    .logo {
-      color: #ff3030;
-      font-size: 25px;
-      font-weight: 900;
-      text-align: center;
-      letter-spacing: 2px;
-    }
-
-    h1 {
-      text-align: center;
-      font-size: 23px;
-      margin: 25px 0 10px;
-    }
-
-    .subtitle {
-      text-align: center;
-      color: #999;
-      font-size: 14px;
-      margin-bottom: 25px;
-    }
-
-    input {
-      width: 100%;
-      padding: 15px;
-      background: #090909;
-      border: 1px solid #444;
-      border-radius: 9px;
-      color: white;
-      outline: none;
-      font-size: 14px;
-    }
-
-    input:focus { border-color: #ff3030; }
-
-    button {
-      width: 100%;
-      margin-top: 13px;
-      padding: 15px;
-      border: none;
-      border-radius: 9px;
-      background: #e52222;
-      color: white;
-      font-weight: bold;
-      font-size: 15px;
-      cursor: pointer;
-    }
-
-    button:hover { background: #ff3535; }
-    button:disabled { opacity: .6; cursor: wait; }
-
-    #result {
-      margin-top: 22px;
-    }
-
-    .card {
-      background: #202020;
-      border: 1px solid #383838;
-      border-radius: 12px;
-      padding: 18px;
-    }
-
-    .status {
-      color: #ffb13b;
-      font-weight: bold;
-      margin-bottom: 18px;
-    }
-
-    .item {
-      display: flex;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 12px 0;
-      border-bottom: 1px solid #383838;
-      font-size: 14px;
-    }
-
-    .item:last-child { border-bottom: none; }
-    .muted { color: #999; }
-    .value { text-align: right; overflow-wrap: anywhere; }
-
-    .error {
-      color: #ff6464;
-      background: #321616;
-      padding: 13px;
-      border-radius: 8px;
-      font-size: 14px;
-    }
-
-    .back {
-      display: block;
-      text-align: center;
-      color: #aaa;
-      margin-top: 23px;
-      text-decoration: none;
-      font-size: 14px;
-    }
-
-    .back:hover { color: white; }
-  </style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Отслеживание — VechnyyUC</title>
+  <link rel="stylesheet" href="/style.css">
 </head>
 <body>
-  <main class="container">
-    <div class="logo">VECHNYYUC</div>
-    <h1>Отслеживание заказа</h1>
-    <div class="subtitle">Введите номер вашего заказа</div>
+<header class="topbar">
+  <a class="logo" href="/">VECHNYY<span>UC</span></a>
+  <nav><a href="/">Главная</a><a href="/#catalog">Каталог</a></nav>
+</header>
 
-    <form id="trackForm">
-      <input
-        id="orderId"
-        type="text"
-        placeholder="Введите ID заказа"
-        autocomplete="off"
-        required
-      >
-      <button id="submitButton" type="submit">
-        Найти заказ
-      </button>
-    </form>
+<main class="wrap section">
+  <p class="eyebrow">ORDER TRACKING</p>
+  <h1>Отслеживание заявки</h1>
+  <div class="panel">
+    <label for="orderId">Номер тестовой заявки</label>
+    <input id="orderId" placeholder="Вставь номер заявки">
+    <button class="button" id="checkOrder">Проверить</button>
+    <p id="message" class="message" role="status"></p>
+    <div id="result"></div>
+  </div>
+  <p><a href="/">← Вернуться на главную</a></p>
+</main>
 
-    <div id="result" aria-live="polite"></div>
+<script>
+const input = document.getElementById("orderId");
+const message = document.getElementById("message");
+const result = document.getElementById("result");
+const button = document.getElementById("checkOrder");
 
-    <a class="back" href="/">← Вернуться на главную</a>
-  </main>
+const params = new URLSearchParams(location.search);
+input.value = params.get("id") || "";
 
-  <script>
-    const form = document.getElementById("trackForm");
-    const input = document.getElementById("orderId");
-    const result = document.getElementById("result");
-    const button = document.getElementById("submitButton");
+function showOrder(order) {
+  result.replaceChildren();
 
-    const statuses = {
-      demo_pending: "Ожидает обработки (демо)"
-    };
+  const fields = [
+    ["Номер заявки", order.order_id],
+    ["Player ID", order.player_id],
+    ["Пакет", `${order.uc} UC`],
+    ["Демонстрационная цена", `${order.price} ₽`],
+    ["Статус", "Ожидает обработки (демо)"],
+    ["Создана", new Date(order.created_at).toLocaleString("ru-RU")]
+  ];
 
-    function addRow(parent, label, value) {
-      const row = document.createElement("div");
-      row.className = "item";
+  fields.forEach(([label, value]) => {
+    const row = document.createElement("p");
+    const strong = document.createElement("strong");
+    strong.textContent = `${label}: `;
+    row.append(strong, document.createTextNode(value));
+    result.append(row);
+  });
 
-      const left = document.createElement("span");
-      left.className = "muted";
-      left.textContent = label;
+  const note = document.createElement("p");
+  note.className = "notice";
+  note.textContent =
+    "Это тестовая заявка. Реальная оплата и начисление UC не выполняются.";
+  result.append(note);
+}
 
-      const right = document.createElement("span");
-      right.className = "value";
-      right.textContent = value;
+async function checkOrder() {
+  const id = input.value.trim();
 
-      row.append(left, right);
-      parent.appendChild(row);
+  message.textContent = "";
+  result.replaceChildren();
+
+  if (!id) {
+    message.textContent = "Введи номер заявки.";
+    return;
+  }
+
+  button.disabled = true;
+  message.textContent = "Проверяем заявку...";
+
+  try {
+    const response = await fetch(
+      "/api/orders/" + encodeURIComponent(id),
+      { cache: "no-store" }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok || !data.success) {
+      throw new Error(data.error || "Заявка не найдена.");
     }
 
-    form.addEventListener("submit", async event => {
-      event.preventDefault();
+    message.textContent = "Заявка найдена.";
+    showOrder(data.order);
+  } catch (error) {
+    message.textContent = error.message;
+  } finally {
+    button.disabled = false;
+  }
+}
 
-      const id = input.value.trim();
+button.addEventListener("click", checkOrder);
 
-      if (!id) return;
-
-      result.replaceChildren();
-
-      const loading = document.createElement("p");
-      loading.className = "muted";
-      loading.textContent = "Проверяем заказ...";
-      result.appendChild(loading);
-
-      button.disabled = true;
-
-      try {
-        const response = await fetch(
-          "/api/orders/" + encodeURIComponent(id),
-          { cache: "no-store" }
-        );
-
-        const data = await response.json();
-
-        if (!response.ok || !data.success || !data.order) {
-          throw new Error(
-            response.status === 404
-              ? "Заказ с таким номером не найден."
-              : "Не удалось получить информацию о заказе."
-          );
-        }
-
-        const order = data.order;
-        const card = document.createElement("div");
-        card.className = "card";
-
-        const status = document.createElement("div");
-        status.className = "status";
-        status.textContent =
-          "● " + (statuses[order.status] || "Статус: " + order.status);
-
-        card.appendChild(status);
-
-        addRow(card, "Номер заказа", order.orderId);
-        addRow(card, "Пакет", order.uc + " UC");
-        addRow(card, "Сумма", order.price + " ₽");
-        addRow(
-          card,
-          "Дата создания",
-          new Date(order.createdAt).toLocaleString("ru-RU")
-        );
-
-        const note = document.createElement("p");
-        note.className = "muted";
-        note.style.fontSize = "12px";
-        note.style.lineHeight = "1.5";
-        note.style.marginTop = "18px";
-        note.textContent =
-          "Это демонстрационный заказ. Оплата и выдача UC не выполняются.";
-
-        card.appendChild(note);
-        result.replaceChildren(card);
-
-      } catch (error) {
-        const message = document.createElement("div");
-        message.className = "error";
-        message.textContent = error.message || "Ошибка соединения.";
-        result.replaceChildren(message);
-      } finally {
-        button.disabled = false;
-      }
-    });
-  </script>
+if (input.value.trim()) {
+  checkOrder();
+}
+</script>
 </body>
 </html>
