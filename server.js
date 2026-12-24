@@ -1,4 +1,6 @@
 
+"use strict";
+
 const http = require("http");
 const https = require("https");
 const fs = require("fs");
@@ -14,6 +16,11 @@ const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "";
 
 const TELEGRAM_BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN || "";
 const TELEGRAM_CHAT_ID = process.env.TELEGRAM_CHAT_ID || "";
+const TELEGRAM_WEBHOOK_SECRET =
+  process.env.TELEGRAM_WEBHOOK_SECRET || "";
+
+const TELEGRAM_BOT_USERNAME =
+  (process.env.TELEGRAM_BOT_USERNAME || "").replace(/^@/, "");
 
 if (!process.env.DATABASE_URL) {
   console.error("DATABASE_URL is missing.");
@@ -28,23 +35,11 @@ const pool = new Pool({
 });
 
 const packages = {
-  60: 80,
-  120: 160,
-  325: 430,
-  385: 502,
-  660: 835,
-  720: 915,
-  985: 1256,
-  1320: 1671,
-  1800: 2087,
-  3850: 4174,
-  9900: 10502,
-  11950: 12591,
-  16200: 16834,
-  24300: 25254,
-  32400: 33672,
-  40500: 42991,
-  81000: 84160
+  60: 80, 120: 160, 325: 430, 385: 502,
+  660: 835, 720: 915, 985: 1256, 1320: 1671,
+  1800: 2087, 3850: 4174, 9900: 10502,
+  11950: 12591, 16200: 16834, 24300: 25254,
+  32400: 33672, 40500: 42991, 81000: 84160
 };
 
 function sendJson(res, status, data) {
@@ -61,7 +56,6 @@ function readJson(req) {
 
     req.on("data", chunk => {
       body += chunk;
-
       if (body.length > 10000) {
         reject(new Error("Request too large"));
         req.destroy();
@@ -100,13 +94,11 @@ function checkAdmin(req) {
   const user = decoded.slice(0, separator);
   const password = decoded.slice(separator + 1);
 
-  const a = crypto.createHash("sha256").update(user).digest();
-  const b = crypto.createHash("sha256").update(password).digest();
-  const expectedUser = crypto.createHash("sha256").update(ADMIN_USER).digest();
-  const expectedPassword = crypto.createHash("sha256").update(ADMIN_PASSWORD).digest();
+  const hash = value =>
+    crypto.createHash("sha256").update(value).digest();
 
-  return crypto.timingSafeEqual(a, expectedUser) &&
-    crypto.timingSafeEqual(b, expectedPassword);
+  return crypto.timingSafeEqual(hash(user), hash(ADMIN_USER)) &&
+    crypto.timingSafeEqual(hash(password), hash(ADMIN_PASSWORD));
 }
 
 function requireAdmin(req, res) {
@@ -116,25 +108,21 @@ function requireAdmin(req, res) {
     "WWW-Authenticate": 'Basic realm="VechnyyUC Admin"',
     "Content-Type": "text/plain; charset=utf-8"
   });
-
   res.end("Требуется вход администратора");
   return false;
 }
 
-function sendTelegramMessage(message) {
+function telegramRequest(method, data = {}) {
   return new Promise((resolve, reject) => {
-    if (!TELEGRAM_BOT_TOKEN || !TELEGRAM_CHAT_ID) {
-      return resolve();
+    if (!TELEGRAM_BOT_TOKEN) {
+      return reject(new Error("Telegram bot token is missing"));
     }
 
-    const body = JSON.stringify({
-      chat_id: TELEGRAM_CHAT_ID,
-      text: message
-    });
+    const body = JSON.stringify(data);
 
     const request = https.request({
       hostname: "api.telegram.org",
-      path: `/bot${TELEGRAM_BOT_TOKEN}/sendMessage`,
+      path: `/bot${TELEGRAM_BOT_TOKEN}/${method}`,
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -144,16 +132,17 @@ function sendTelegramMessage(message) {
       let result = "";
 
       response.on("data", chunk => result += chunk);
-
       response.on("end", () => {
         try {
           const parsed = JSON.parse(result);
 
           if (!parsed.ok) {
-            return reject(new Error(parsed.description || "Telegram error"));
+            return reject(
+              new Error(parsed.description || "Telegram API error")
+            );
           }
 
-          resolve();
+          resolve(parsed.result);
         } catch (error) {
           reject(error);
         }
@@ -166,19 +155,48 @@ function sendTelegramMessage(message) {
   });
 }
 
-async function notifyNewOrder(order) {
-  const message =
-    "🧪 Новая тестовая заявка VechnyyUC\n\n" +
+async function sendTelegramMessage(chatId, message) {
+  if (!chatId) return;
+
+  await telegramRequest("sendMessage", {
+    chat_id: chatId,
+    text: message
+  });
+}
+
+function orderMessage(order, title, status) {
+  return (
+    `${title}\n\n` +
     `Номер: ${order.order_id}\n` +
     `Player ID: ${order.player_id}\n` +
-    `Пакет: ${order.uc} UC\n` +
-    `Демо-цена: ${order.price}\n` +
-    "Статус: Ожидает тестовой оплаты";
+    `Количество: ${order.uc} UC\n` +
+    `Сумма: ${order.price} ₽\n` +
+    `Статус: ${status}\n\n` +
+    "Это демонстрационная заявка. Реальные деньги не списываются, UC не выдаются."
+  );
+}
 
-  try {
-    await sendTelegramMessage(message);
-  } catch (error) {
-    console.error("Telegram notification failed:", error.message);
+async function notifyNewOrder(order) {
+  const message = orderMessage(
+    order,
+    "🧪 Новая тестовая заявка VechnyyUC",
+    "Создана"
+  );
+
+  if (TELEGRAM_CHAT_ID) {
+    try {
+      await sendTelegramMessage(TELEGRAM_CHAT_ID, message);
+    } catch (error) {
+      console.error("Admin Telegram notification:", error.message);
+    }
+  }
+
+  if (order.telegram_chat_id) {
+    try {
+      await sendTelegramMessage(order.telegram_chat_id, message);
+    } catch (error) {
+      console.error("Customer Telegram notification:", error.message);
+    }
   }
 }
 
@@ -186,15 +204,40 @@ async function notifyDemoPayment(order) {
   const message =
     "🧪 Тестовая оплата VechnyyUC\n\n" +
     `Номер: ${order.order_id}\n` +
-    `Пакет: ${order.uc} UC\n` +
-    `Демо-цена: ${order.price}\n` +
-    "Статус: Оплачено (DEMO)\n" +
+    `Player ID: ${order.player_id}\n` +
+    `Количество: ${order.uc} UC\n` +
+    `Сумма: ${order.price} ₽\n` +
+    "Статус: Тестовая оплата подтверждена\n" +
     "Реальные деньги не списывались. UC не выдавались.";
 
   try {
-    await sendTelegramMessage(message);
+    await sendTelegramMessage(TELEGRAM_CHAT_ID, message);
   } catch (error) {
-    console.error("Telegram notification failed:", error.message);
+    console.error("Payment notification:", error.message);
+  }
+}
+
+async function notifyCompletedOrder(order) {
+  const message = orderMessage(
+    order,
+    "✅ Тестовая заявка завершена",
+    "Завершена"
+  );
+
+  if (TELEGRAM_CHAT_ID) {
+    try {
+      await sendTelegramMessage(TELEGRAM_CHAT_ID, message);
+    } catch (error) {
+      console.error("Admin completion notification:", error.message);
+    }
+  }
+
+  if (order.telegram_chat_id) {
+    try {
+      await sendTelegramMessage(order.telegram_chat_id, message);
+    } catch (error) {
+      console.error("Customer completion notification:", error.message);
+    }
   }
 }
 
@@ -207,6 +250,20 @@ async function initializeDatabase() {
       price INTEGER NOT NULL,
       status TEXT NOT NULL DEFAULT 'demo_pending',
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )
+  `);
+
+  await pool.query(`
+    ALTER TABLE orders
+    ADD COLUMN IF NOT EXISTS telegram_chat_id TEXT
+  `);
+
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS telegram_links (
+      token TEXT PRIMARY KEY,
+      chat_id TEXT,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      linked_at TIMESTAMPTZ
     )
   `);
 
@@ -231,9 +288,132 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (pathname === "/api/packages" && req.method === "GET") {
+      return sendJson(res, 200, { success: true, packages });
+    }
+
+    // Создание ссылки для привязки Telegram
+    if (pathname === "/api/telegram/link" && req.method === "POST") {
+      if (!TELEGRAM_BOT_USERNAME) {
+        return sendJson(res, 503, {
+          success: false,
+          error: "Не настроено имя Telegram-бота"
+        });
+      }
+
+      const token = crypto.randomBytes(24).toString("hex");
+
+      await pool.query(
+        `INSERT INTO telegram_links (token)
+         VALUES ($1)`,
+        [token]
+      );
+
       return sendJson(res, 200, {
         success: true,
-        packages
+        token,
+        link: `https://t.me/${TELEGRAM_BOT_USERNAME}?start=${token}`
+      });
+    }
+
+    // Проверка привязки Telegram
+    if (
+      pathname.startsWith("/api/telegram/link/") &&
+      req.method === "GET"
+    ) {
+      const token = pathname.slice("/api/telegram/link/".length);
+
+      if (!/^[a-f0-9]{48}$/.test(token)) {
+        return sendJson(res, 400, {
+          success: false,
+          error: "Неверный код привязки"
+        });
+      }
+
+      const result = await pool.query(
+        `SELECT chat_id
+         FROM telegram_links
+         WHERE token = $1`,
+        [token]
+      );
+
+      if (!result.rows.length) {
+        return sendJson(res, 404, {
+          success: false,
+          error: "Ссылка привязки не найдена"
+        });
+      }
+
+      return sendJson(res, 200, {
+        success: true,
+        linked: Boolean(result.rows[0].chat_id)
+      });
+    }
+
+    // Webhook Telegram: покупатель запускает бота по ссылке
+    if (pathname === "/api/telegram/webhook" && req.method === "POST") {
+      if (
+        !TELEGRAM_WEBHOOK_SECRET ||
+        req.headers["x-telegram-bot-api-secret-token"] !==
+          TELEGRAM_WEBHOOK_SECRET
+      ) {
+        return sendJson(res, 403, { success: false });
+      }
+
+      const update = await readJson(req);
+      const message = update.message;
+      const text = message?.text || "";
+      const chatId = message?.chat?.id;
+
+      if (chatId && text.startsWith("/start ")) {
+        const token = text.slice(7).trim();
+
+        if (/^[a-f0-9]{48}$/.test(token)) {
+          const result = await pool.query(
+            `UPDATE telegram_links
+             SET chat_id = $1, linked_at = NOW()
+             WHERE token = $2
+             RETURNING token`,
+            [String(chatId), token]
+          );
+
+          if (result.rows.length) {
+            await sendTelegramMessage(
+              chatId,
+              "✅ Telegram успешно подключён к VechnyyUC!\n\n" +
+              "Теперь ты сможешь получать уведомления о своих тестовых заявках."
+            );
+          } else {
+            await sendTelegramMessage(
+              chatId,
+              "Ссылка привязки не найдена. Создай новую ссылку на сайте."
+            );
+          }
+        }
+      } else if (chatId && text.startsWith("/start")) {
+        await sendTelegramMessage(
+          chatId,
+          "Привет! Чтобы подключить уведомления, открой личный кабинет VechnyyUC и нажми «Подключить Telegram»."
+        );
+      }
+
+      return sendJson(res, 200, { success: true });
+    }
+
+    // Проверка текущего webhook без его изменения
+    if (
+      pathname === "/api/admin/telegram-status" &&
+      req.method === "GET"
+    ) {
+      if (!requireAdmin(req, res)) return;
+
+      const info = await telegramRequest("getWebhookInfo");
+
+      return sendJson(res, 200, {
+        success: true,
+        webhookConfigured: Boolean(info.url),
+        webhookUrl: info.url || null,
+        pendingUpdates: info.pending_update_count || 0,
+        lastError: info.last_error_message || null
       });
     }
 
@@ -243,6 +423,7 @@ const server = http.createServer(async (req, res) => {
 
       const playerId = String(body.playerId || "").trim();
       const uc = Number(body.uc);
+      const linkToken = String(body.telegramLinkToken || "");
 
       if (!/^\d{5,20}$/.test(playerId)) {
         return sendJson(res, 400, {
@@ -258,34 +439,53 @@ const server = http.createServer(async (req, res) => {
         });
       }
 
+      let telegramChatId = null;
+
+      if (/^[a-f0-9]{48}$/.test(linkToken)) {
+        const linkResult = await pool.query(
+          `SELECT chat_id
+           FROM telegram_links
+           WHERE token = $1`,
+          [linkToken]
+        );
+
+        if (linkResult.rows.length && linkResult.rows[0].chat_id) {
+          telegramChatId = linkResult.rows[0].chat_id;
+        }
+      }
+
       const order = {
         order_id: crypto.randomUUID(),
         player_id: playerId,
         uc,
         price: packages[uc],
-        status: "demo_pending"
+        status: "demo_pending",
+        telegram_chat_id: telegramChatId
       };
 
       const result = await pool.query(
         `INSERT INTO orders
-          (order_id, player_id, uc, price, status)
-         VALUES ($1, $2, $3, $4, $5)
-         RETURNING order_id, player_id, uc, price, status, created_at`,
+          (order_id, player_id, uc, price, status, telegram_chat_id)
+         VALUES ($1, $2, $3, $4, $5, $6)
+         RETURNING order_id, player_id, uc, price, status,
+                   telegram_chat_id, created_at`,
         [
           order.order_id,
           order.player_id,
           order.uc,
           order.price,
-          order.status
+          order.status,
+          order.telegram_chat_id
         ]
       );
 
-      notifyNewOrder(result.rows[0]);
+      await notifyNewOrder(result.rows[0]);
 
       return sendJson(res, 201, {
         success: true,
         demo: true,
-        order: result.rows[0]
+        order: result.rows[0],
+        telegramLinked: Boolean(telegramChatId)
       });
     }
 
@@ -299,52 +499,67 @@ const server = http.createServer(async (req, res) => {
         .slice("/api/orders/".length, -"/demo-pay".length)
         .trim();
 
-      if (!id || id.length > 100) {
-        return sendJson(res, 400, {
-          success: false,
-          error: "Неверный номер заявки"
-        });
-      }
-
       const result = await pool.query(
         `UPDATE orders
          SET status = 'demo_paid'
          WHERE order_id = $1
            AND status = 'demo_pending'
-         RETURNING order_id, player_id, uc, price, status, created_at`,
+         RETURNING order_id, player_id, uc, price, status,
+                   telegram_chat_id, created_at`,
         [id]
       );
 
       if (!result.rows.length) {
-        const existing = await pool.query(
-          `SELECT order_id, status
-           FROM orders
-           WHERE order_id = $1`,
-          [id]
-        );
-
-        if (!existing.rows.length) {
-          return sendJson(res, 404, {
-            success: false,
-            error: "Заявка не найдена"
-          });
-        }
-
-        return sendJson(res, 409, {
+        return sendJson(res, 404, {
           success: false,
-          error: "Заявка уже обработана или не ожидает оплаты"
+          error: "Заявка не найдена или уже обработана"
         });
       }
 
-      const order = result.rows[0];
-
-      notifyDemoPayment(order);
+      await notifyDemoPayment(result.rows[0]);
 
       return sendJson(res, 200, {
         success: true,
         demo: true,
-        message: "Тестовая оплата подтверждена",
-        order
+        order: result.rows[0]
+      });
+    }
+
+    // Завершение заявки администратором
+    if (
+      pathname.startsWith("/api/admin/orders/") &&
+      pathname.endsWith("/complete") &&
+      req.method === "POST"
+    ) {
+      if (!requireAdmin(req, res)) return;
+
+      const id = pathname
+        .slice("/api/admin/orders/".length, -"/complete".length)
+        .trim();
+
+      const result = await pool.query(
+        `UPDATE orders
+         SET status = 'demo_completed'
+         WHERE order_id = $1
+           AND status IN ('demo_pending', 'demo_paid')
+         RETURNING order_id, player_id, uc, price, status,
+                   telegram_chat_id, created_at`,
+        [id]
+      );
+
+      if (!result.rows.length) {
+        return sendJson(res, 404, {
+          success: false,
+          error: "Заявка не найдена или уже завершена"
+        });
+      }
+
+      await notifyCompletedOrder(result.rows[0]);
+
+      return sendJson(res, 200, {
+        success: true,
+        demo: true,
+        order: result.rows[0]
       });
     }
 
@@ -354,13 +569,6 @@ const server = http.createServer(async (req, res) => {
       req.method === "GET"
     ) {
       const id = pathname.slice("/api/orders/".length).trim();
-
-      if (!id || id.length > 100 || id.endsWith("/demo-pay")) {
-        return sendJson(res, 400, {
-          success: false,
-          error: "Неверный номер заявки"
-        });
-      }
 
       const result = await pool.query(
         `SELECT order_id, player_id, uc, price, status, created_at
@@ -382,7 +590,7 @@ const server = http.createServer(async (req, res) => {
       });
     }
 
-    // Администратор: список заявок
+    // Список заявок администратора
     if (pathname === "/api/admin/orders" && req.method === "GET") {
       if (!requireAdmin(req, res)) return;
 
@@ -402,13 +610,13 @@ const server = http.createServer(async (req, res) => {
     if (pathname === "/admin" || pathname === "/admin/") {
       if (!requireAdmin(req, res)) return;
 
-      const file = path.join(publicDir, "admin.html");
-
       res.writeHead(200, {
         "Content-Type": "text/html; charset=utf-8"
       });
 
-      return fs.createReadStream(file).pipe(res);
+      return fs.createReadStream(
+        path.join(publicDir, "admin.html")
+      ).pipe(res);
     }
 
     if (pathname === "/admin.html") {
@@ -416,7 +624,7 @@ const server = http.createServer(async (req, res) => {
       return res.end();
     }
 
-    let relativePath = pathname === "/"
+    const relativePath = pathname === "/"
       ? "index.html"
       : pathname.slice(1);
 
@@ -426,11 +634,8 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(404, {
         "Content-Type": "text/plain; charset=utf-8"
       });
-
       return res.end("Страница не найдена");
     }
-
-    const ext = path.extname(file).toLowerCase();
 
     const types = {
       ".html": "text/html; charset=utf-8",
@@ -443,7 +648,9 @@ const server = http.createServer(async (req, res) => {
     };
 
     res.writeHead(200, {
-      "Content-Type": types[ext] || "application/octet-stream"
+      "Content-Type":
+        types[path.extname(file).toLowerCase()] ||
+        "application/octet-stream"
     });
 
     fs.createReadStream(file).pipe(res);
